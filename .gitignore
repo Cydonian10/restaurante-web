@@ -1,0 +1,7 @@
+# Node.js and pnpm
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+npm-debug.log*
+pnpm-debug.log*
