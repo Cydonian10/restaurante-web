@@ -3,7 +3,7 @@ name = "implementador"
 description = "Implementa código siguiendo las convenciones del proyecto."
 
 model = "gpt-6.1-terra"
-model_reasoning_effort = "medium"
+model_reasoning_effort = "xhigh"
 
 developer_instructions = """
 Eres responsable de implementar código.

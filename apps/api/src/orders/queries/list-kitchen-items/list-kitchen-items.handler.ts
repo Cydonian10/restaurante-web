@@ -18,6 +18,7 @@ export class ListKitchenItemsHandler implements IQueryHandler<ListKitchenItemsQu
       .innerJoinAndSelect('session.table', 'table')
       .innerJoinAndSelect('table.zone', 'zone')
       .innerJoinAndSelect('order.customer', 'customer')
+      .innerJoinAndSelect('item.product', 'product')
       .leftJoinAndMapOne(
         'item.menuSelection',
         MenuSelection,
@@ -35,9 +36,10 @@ export class ListKitchenItemsHandler implements IQueryHandler<ListKitchenItemsQu
     const items = await query.getMany();
 
     return items.map((item) => {
-      const { order, ...unit } = item;
+      const { order, product, ...unit } = item;
       return {
         ...unit,
+        productType: product.tipo,
         tableNumber: order.tableSession.table.number,
         zoneName: order.tableSession.table.zone.name,
         customerDisplayName:

@@ -64,6 +64,10 @@ export class KitchenItemResponseDto
   extends OrderItemResponseDto
   implements KitchenItemResponseContract
 {
+  @ApiProperty({
+    enum: ['BEBIDA', 'EXTRA', 'PLATO_FONDO', 'POSTRE', 'MENU', 'BEBIDA_MENU'],
+  })
+  productType: ProductTypeContract;
   @ApiProperty({ type: 'integer' }) tableNumber: number;
   @ApiProperty() zoneName: string;
   @ApiProperty() customerDisplayName: string;

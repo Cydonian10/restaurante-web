@@ -55,6 +55,7 @@ export interface OrderItemResponseDto {
 }
 
 export interface KitchenItemResponseDto extends OrderItemResponseDto {
+  productType: ProductType;
   tableNumber: number;
   zoneName: string;
   customerDisplayName: string;

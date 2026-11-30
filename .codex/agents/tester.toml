@@ -2,7 +2,7 @@
 name = "tester"
 description = "Diseña, implementa y ejecuta pruebas para verificar el comportamiento del software."
 
-model = "gpt-6.1-terra"
+model = "gpt-6.1-sol"
 model_reasoning_effort = "low"
 
 developer_instructions = """

@@ -1,53 +1,63 @@
-<section aria-labelledby="titulo-cocina">
-  <div class="flex flex-wrap items-start justify-between gap-3">
+<section class="cocina" aria-labelledby="titulo-cocina">
+  <header class="encabezado">
     <div>
-      <h1 id="titulo-cocina" class="text-2xl font-semibold">Cocina</h1>
-      <p class="mt-1 text-sm text-base-content/65">Arrastra cada plato a la siguiente etapa.</p>
+      <p class="encabezado__detalle">Servicio en curso</p>
+      <h1 id="titulo-cocina">Cocina</h1>
+      <p class="encabezado__ayuda">Sigue cada pedido desde su preparación hasta la entrega.</p>
     </div>
-    <p role="status" class="text-sm text-base-content/65">
+    <p role="status" class="conexion" [class.conexion--activa]="cocina.conexion() === 'conectado'">
+      <span class="conexion__punto" aria-hidden="true"></span>
       @switch (cocina.conexion()) {
-        @case ('conectado') { Conectado en tiempo real }
+        @case ('conectado') { En tiempo real }
         @case ('conectando') { Conectando… }
-        @case ('desconectado') { Desconectado · intentando reconectar }
+        @case ('desconectado') { Reconectando… }
       }
     </p>
-  </div>
+  </header>
 
   @if (cocina.error()) {
-    <div role="alert" class="mt-4 rounded-lg border border-error/30 p-3 text-sm">
-      No se pudo actualizar la cola de cocina.
-      <button type="button" class="ml-2 text-primary underline" (click)="cocina.actualizar()">Reintentar</button>
+    <div role="alert" class="aviso">No se pudo actualizar la cola de cocina.
+      <button type="button" (click)="cocina.actualizar()">Reintentar</button>
     </div>
   }
-  @if (errorMovimiento()) {
-    <p role="alert" class="mt-4 rounded-lg border border-error/30 p-3 text-sm">{{ errorMovimiento() }}</p>
-  }
-  @if (cocina.cargando() && !cocina.unidades().length) {
-    <p role="status" class="mt-5 text-sm">Cargando pedidos…</p>
-  }
+  @if (errorMovimiento()) { <p role="alert" class="aviso">{{ errorMovimiento() }}</p> }
+  @if (cocina.cargando() && !cocina.unidades().length) { <p role="status" class="cargando">Cargando pedidos…</p> }
 
-  <div cdkDropListGroup class="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
-    @for (columna of columnas; track columna.estado) {
-      <section class="min-w-0 rounded-xl border border-base-content/10 bg-base-200/50 p-3" [attr.aria-label]="columna.titulo">
-        <h2 class="mb-3 flex items-center justify-between gap-2 font-semibold">
-          {{ columna.titulo }} <span class="text-sm text-base-content/60">{{ unidades(columna.estado).length }}</span>
-        </h2>
+  <div class="instruccion"><span aria-hidden="true">⠿</span> Arrastra una tarjeta a la siguiente etapa o usa su botón para avanzar.</div>
+  <div cdkDropListGroup class="tablero">
+    @for (columna of columnas; track columna.estado; let indice = $index) {
+      <section class="columna" [class.columna--destino]="arrastrando() && siguiente(arrastrando()!.status) === columna.estado" [attr.aria-label]="columna.titulo">
+        <div class="columna__cabecera">
+          <span class="etapa" [attr.data-etapa]="indice" aria-hidden="true">{{ indice + 1 }}</span>
+          <div class="columna__titulo"><h2>{{ columna.titulo }}</h2><p>{{ columna.descripcion }}</p></div>
+          <span class="contador" [attr.aria-label]="unidades(columna.estado).length + ' platos'">{{ unidades(columna.estado).length }}</span>
+        </div>
         <div cdkDropList [cdkDropListData]="columna.estado" [cdkDropListEnterPredicate]="puedeEntrar"
-          [cdkDropListSortingDisabled]="true" (cdkDropListDropped)="soltar($event)"
-          class="min-h-28 space-y-3 rounded-lg">
+          [cdkDropListSortingDisabled]="true" (cdkDropListDropped)="soltar($event)" class="zona">
           @for (unidad of unidades(columna.estado); track unidad.id) {
             <article cdkDrag [cdkDragData]="unidad" [cdkDragDisabled]="columna.estado === 'DELIVERED' || pendientes().has(unidad.id)"
-              class="rounded-lg border border-base-content/10 bg-base-100 p-3 shadow-sm"
-              [class.cursor-grab]="columna.estado !== 'DELIVERED' && !pendientes().has(unidad.id)">
-              <h3 class="font-semibold">{{ unidad.productName }}</h3>
-              <p class="mt-2 text-sm">Mesa {{ unidad.tableNumber }} · {{ unidad.zoneName }}</p>
-              <p class="mt-1 text-sm text-base-content/65">{{ unidad.customerDisplayName }}</p>
-              @if (pendientes().has(unidad.id)) {
-                <p role="status" class="mt-2 text-xs text-base-content/60">Guardando…</p>
+              (cdkDragStarted)="arrastrando.set(unidad)" (cdkDragEnded)="arrastrando.set(null)"
+              class="tarjeta" [class.tarjeta--movible]="columna.estado !== 'DELIVERED' && !pendientes().has(unidad.id)">
+              <div class="tarjeta__superior">
+                <span class="tipo">{{ tipos[unidad.productType] || 'Producto' }}</span>
+                @if (columna.estado !== 'DELIVERED') { <span class="agarre" aria-hidden="true">⠿</span> }
+              </div>
+              <h3>{{ unidad.productName }}</h3>
+              <div class="datos"><strong>Mesa {{ unidad.tableNumber }}</strong><span>{{ unidad.zoneName }}</span></div>
+              <p class="cliente">{{ unidad.customerDisplayName }}</p>
+              <div class="tarjeta__pie">
+                <span>Pedido {{ unidad.createdAt | date:'shortTime' }}</span>
+                @if (pendientes().has(unidad.id)) { <span role="status">Guardando…</span> }
+              </div>
+              @if (siguiente(unidad.status)) {
+                <button class="avanzar" type="button" [disabled]="pendientes().has(unidad.id)" (click)="avanzar(unidad)"
+                  [attr.aria-label]="'Mover ' + unidad.productName + ' a ' + tituloSiguiente(unidad.status)">
+                  Pasar a {{ tituloSiguiente(unidad.status) }} <span aria-hidden="true">→</span>
+                </button>
               }
             </article>
           } @empty {
-            <p class="px-1 py-3 text-sm text-base-content/50">Sin platos</p>
+            <div class="vacio"><span aria-hidden="true">{{ arrastrando() && siguiente(arrastrando()!.status) === columna.estado ? '↓' : '—' }}</span><p>{{ arrastrando() && siguiente(arrastrando()!.status) === columna.estado ? 'Suelta aquí' : 'Sin platos por ahora' }}</p></div>
           }
         </div>
       </section>
