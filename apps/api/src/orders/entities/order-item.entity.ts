@@ -9,6 +9,7 @@ import {
   UpdateDateColumn,
   type Relation,
 } from 'typeorm';
+import { User } from '../../auth/entities/user.entity.js';
 import { Product } from '../../products/entities/product.entity.js';
 import { OrderItemStatus } from '../enums/order-item-status.enum.js';
 import { Order } from './order.entity.js';
@@ -51,6 +52,22 @@ export class OrderItem {
 
   @Column({ name: 'delivered_at', type: 'timestamptz', nullable: true })
   deliveredAt: Date | null;
+
+  @Column({ name: 'cancellation_reason', type: 'text', nullable: true })
+  cancellationReason: string | null;
+
+  @Column({ name: 'cancelled_at', type: 'timestamptz', nullable: true })
+  cancelledAt: Date | null;
+
+  @Column({ name: 'cancelled_by_user_id', type: 'uuid', nullable: true })
+  cancelledByUserId: string | null;
+
+  @ManyToOne(() => User, { nullable: true, onDelete: 'RESTRICT' })
+  @JoinColumn({
+    name: 'cancelled_by_user_id',
+    foreignKeyConstraintName: 'fk_order_items_cancelled_by_user',
+  })
+  cancelledByUser: Relation<User> | null;
 
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt: Date;
