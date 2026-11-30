@@ -495,6 +495,32 @@ describe('órdenes HTTP en base temporal exclusiva', () => {
         .send({ items: [{ productId: menu.id, quantity }] })
         .expect(201);
 
+    it.each([UserRole.ADMIN, UserRole.MOZO])('permite entregar a %s y deniega cocina mediante HTTP', async (role) => {
+      const created = await create();
+      const id = created.body.items[0].id;
+      const path = `${base}/kitchen/items/${id}/status`;
+      await request(app.getHttpServer()).patch(path).set('Authorization', auth(role)).send({ status: 'DELIVERED' }).expect(409);
+      for (const status of ['IN_PREPARATION', 'READY'])
+        await request(app.getHttpServer()).patch(path).set('Authorization', auth(UserRole.COCINA)).send({ status }).expect(200);
+      await request(app.getHttpServer()).patch(path).set('Authorization', auth(UserRole.COCINA)).send({ status: 'DELIVERED' }).expect(403);
+      expect(await db.getRepository(OrderItem).findOneByOrFail({ id })).toMatchObject({ status: 'READY', deliveredAt: null });
+      await request(app.getHttpServer()).patch(path).set('Authorization', auth(role)).send({ status: 'DELIVERED' }).expect(200);
+      expect(await db.getRepository(OrderItem).findOneByOrFail({ id })).toMatchObject({ status: 'DELIVERED', deliveredAt: expect.any(Date) });
+      const queue = await request(app.getHttpServer()).get(`${base}/kitchen/items`).set('Authorization', auth(UserRole.COCINA)).expect(200);
+      expect(queue.body).toContainEqual(expect.objectContaining({ id, status: 'DELIVERED' }));
+    });
+
+    it('recarga el detalle con historial y total sin anuladas y la cola sin ellas', async () => {
+      const created = await create(2);
+      const id = created.body.items[0].id;
+      await request(app.getHttpServer()).post(`${base}/orders/${created.body.id}/cancellations`).set('Authorization', auth()).send({ reason: 'Duplicado', itemIds: [id] }).expect(200);
+      const detail = await request(app.getHttpServer()).get(`${base}/dining/tables/${session.tableId}/session`).set('Authorization', auth()).expect(200);
+      expect(detail.body.session.customers[0].total).toBe('12.50');
+      expect(detail.body.session.customers[0].orders[0].items).toContainEqual(expect.objectContaining({ id, status: 'CANCELLED', cancellationReason: 'Duplicado', cancelledByUserId: userIds.get(UserRole.ADMIN), cancelledAt: expect.any(String) }));
+      const queue = await request(app.getHttpServer()).get(`${base}/kitchen/items`).set('Authorization', auth(UserRole.COCINA)).expect(200);
+      expect(queue.body.map((item: { id: string }) => item.id)).toEqual([created.body.items[1].id]);
+    });
+
     it('exige autenticación, permisos y un motivo no vacío', async () => {
       const created = await create();
       const path = `${base}/orders/${created.body.id}/cancellations`;

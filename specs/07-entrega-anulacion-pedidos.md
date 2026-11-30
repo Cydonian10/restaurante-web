@@ -1,6 +1,6 @@
 # SPEC 07 — Entrega y anulación de pedidos
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Dependencias:** `specs/mesas-zonas/05-pedidos-por-cliente.md`, `specs/cocina/06-tablero-de-cocina-en-tiempo-real.md`
 > **Fecha:** 2026-11-30
 > **Objetivo:** Permitir que ADMIN y MOZO registren entregas y anulen unidades pendientes desde Mesas y zonas, manteniendo informado al tablero de cocina.
@@ -36,14 +36,14 @@ La anulación usa el estado real en base de datos y serializa las operaciones fr
 
 ## Criterios de aceptación
 
-- [ ] `ADMIN` y `MOZO` entregan una unidad lista desde Mesas y zonas; ningún otro estado se entrega y `COCINA` no puede ejecutar la transición en la API ni en el tablero.
-- [ ] El tablero permite preparar hasta `READY` y no ofrece mover unidades a `DELIVERED`; mantiene visibles las entregadas mientras la atención esté abierta.
-- [ ] `ADMIN` y `MOZO` pueden anular unidades pendientes con motivo obligatorio; se guardan motivo, usuario y fecha para cada unidad anulada.
-- [ ] La API rechaza la anulación de una unidad que ya no está pendiente y no altera su estado ni auditoría.
-- [ ] Al anular un pedido mixto se anulan solo las unidades pendientes y se informa cuáles no se anularon; otros pedidos no cambian.
-- [ ] Las unidades anuladas permanecen identificables en el detalle, no se suman al total y desaparecen del tablero conectado; la recarga conserva el resultado.
-- [ ] Una carrera entre preparación y anulación no permite ambas transiciones sobre la misma unidad; el cliente recibe el resultado confirmado o un conflicto claro.
-- [ ] Las pruebas pertinentes de permisos, transiciones, concurrencia, interfaz y sincronización, y las compilaciones de API y web, pasan.
+- [x] `ADMIN` y `MOZO` entregan una unidad lista desde Mesas y zonas; ningún otro estado se entrega y `COCINA` no puede ejecutar la transición en la API ni en el tablero.
+- [x] El tablero permite preparar hasta `READY` y no ofrece mover unidades a `DELIVERED`; mantiene visibles las entregadas mientras la atención esté abierta.
+- [x] `ADMIN` y `MOZO` pueden anular unidades pendientes con motivo obligatorio; se guardan motivo, usuario y fecha para cada unidad anulada.
+- [x] La API rechaza la anulación de una unidad que ya no está pendiente y no altera su estado ni auditoría.
+- [x] Al anular un pedido mixto se anulan solo las unidades pendientes y se informa cuáles no se anularon; otros pedidos no cambian.
+- [x] Las unidades anuladas permanecen identificables en el detalle, no se suman al total y desaparecen del tablero conectado; la recarga conserva el resultado.
+- [x] Una carrera entre preparación y anulación no permite ambas transiciones sobre la misma unidad; el cliente recibe el resultado confirmado o un conflicto claro.
+- [x] Las pruebas pertinentes de permisos, transiciones, concurrencia, interfaz y sincronización, y las compilaciones de API y web, pasan.
 
 ## Decisiones
 
