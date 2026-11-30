@@ -21,6 +21,30 @@ import type {
 } from '@restaurante/contracts';
 import { OrderItemStatus } from '../enums/order-item-status.enum.js';
 
+export class CancelOrderItemsInputDto {
+  @ApiProperty({ description: 'Motivo obligatorio de la anulación.' })
+  reason: string;
+  @ApiPropertyOptional({
+    type: [String],
+    format: 'uuid',
+    minItems: 1,
+    description:
+      'Unidades seleccionadas; omitir para anular el pedido completo.',
+  })
+  itemIds?: string[];
+}
+
+export class NotCancelledOrderItemDto {
+  @ApiProperty({ format: 'uuid' }) id: string;
+  @ApiProperty({ enum: OrderItemStatus }) status: OrderItemStatus;
+}
+
+export class CancelOrderItemsResponseDto {
+  @ApiProperty({ type: [String], format: 'uuid' }) cancelledItemIds: string[];
+  @ApiProperty({ type: [NotCancelledOrderItemDto] })
+  notCancelled: NotCancelledOrderItemDto[];
+}
+
 export class MenuSelectionInputDto implements MenuSelectionInputContract {
   @ApiPropertyOptional({ format: 'uuid' }) extraProductId?: string;
   @ApiPropertyOptional({ format: 'uuid' }) drinkProductId?: string;

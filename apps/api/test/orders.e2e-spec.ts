@@ -5,6 +5,7 @@ import {
   type INestApplication,
 } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { WsAdapter } from '@nestjs/platform-ws';
 import { getDataSourceToken } from '@nestjs/typeorm';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { randomUUID } from 'node:crypto';
@@ -43,6 +44,7 @@ describe('órdenes HTTP en base temporal exclusiva', () => {
     password: process.env.TEST_DB_PASSWORD ?? 'restaurante',
   };
   const tokens = new Map<UserRole, string>();
+  const userIds = new Map<UserRole, string>();
   let session: TableSession;
   let menu: Product;
   let extra: Product;
@@ -84,6 +86,7 @@ describe('órdenes HTTP en base temporal exclusiva', () => {
       .useValue(db)
       .compile();
     app = module.createNestApplication();
+    app.useWebSocketAdapter(new WsAdapter(app));
     app.setGlobalPrefix('api');
     app.enableVersioning({ type: VersioningType.URI, defaultVersion: '1' });
     app.useGlobalPipes(new StandardSchemaValidationPipe());
@@ -95,6 +98,7 @@ describe('órdenes HTTP en base temporal exclusiva', () => {
         role,
         passwordHash: 'unused',
       });
+      userIds.set(role, user.id);
       tokens.set(
         role,
         (await app.get(TokenService).issue(user.id)).accessToken,
@@ -481,6 +485,213 @@ describe('órdenes HTTP en base temporal exclusiva', () => {
     expect(results.map((r) => r.status)).toEqual([201, 201]);
     expect(results[0].body.sessionId).toBe(results[1].body.sessionId);
     expect(await db.getRepository(Order).count()).toBe(2);
+  });
+
+  describe('anulación de unidades pendientes', () => {
+    const create = async (quantity = 1) =>
+      request(app.getHttpServer())
+        .post(`${base}/table-sessions/${session.id}/orders`)
+        .set('Authorization', auth())
+        .send({ items: [{ productId: menu.id, quantity }] })
+        .expect(201);
+
+    it('exige autenticación, permisos y un motivo no vacío', async () => {
+      const created = await create();
+      const path = `${base}/orders/${created.body.id}/cancellations`;
+      await request(app.getHttpServer())
+        .post(path)
+        .send({ reason: 'Error' })
+        .expect(401);
+      for (const role of [
+        UserRole.COCINA,
+        UserRole.ATENCION,
+        UserRole.CLIENTE,
+      ]) {
+        await request(app.getHttpServer())
+          .post(path)
+          .set('Authorization', auth(role))
+          .send({ reason: 'Error' })
+          .expect(403);
+      }
+      for (const body of [
+        {},
+        { reason: '' },
+        { reason: '   ' },
+        { reason: 'Error', itemIds: [] },
+      ]) {
+        await request(app.getHttpServer())
+          .post(path)
+          .set('Authorization', auth())
+          .send(body)
+          .expect(400);
+      }
+      expect(
+        await db
+          .getRepository(OrderItem)
+          .findOneByOrFail({ id: created.body.items[0].id }),
+      ).toMatchObject({
+        status: OrderItemStatus.PENDING,
+        cancellationReason: null,
+        cancelledAt: null,
+        cancelledByUserId: null,
+      });
+    });
+
+    it.each([UserRole.ADMIN, UserRole.MOZO])(
+      '%s anula unidades seleccionadas y conserva auditoría',
+      async (role) => {
+        const created = await create(2);
+        const id = created.body.items[0].id;
+        const result = await request(app.getHttpServer())
+          .post(`${base}/orders/${created.body.id}/cancellations`)
+          .set('Authorization', auth(role))
+          .send({ reason: '  Error de pedido  ', itemIds: [id] })
+          .expect(200);
+        expect(result.body).toEqual({
+          cancelledItemIds: [id],
+          notCancelled: [],
+        });
+        const item = await db.getRepository(OrderItem).findOneByOrFail({ id });
+        expect(item).toMatchObject({
+          status: OrderItemStatus.CANCELLED,
+          cancellationReason: 'Error de pedido',
+          cancelledByUserId: userIds.get(role),
+          cancelledAt: expect.any(Date),
+        });
+        expect(
+          await db
+            .getRepository(OrderItem)
+            .findOneByOrFail({ id: created.body.items[1].id }),
+        ).toMatchObject({ status: OrderItemStatus.PENDING, cancelledAt: null });
+        const detail = await request(app.getHttpServer())
+          .get(`${base}/orders/${created.body.id}`)
+          .set('Authorization', auth())
+          .expect(200);
+        expect(detail.body.items).toContainEqual(
+          expect.objectContaining({ id, status: 'CANCELLED' }),
+        );
+      },
+    );
+
+    it('anula solo pendientes de un pedido mixto e informa estados sin tocar otros pedidos', async () => {
+      const created = await create(4);
+      const other = await create();
+      const [pending, preparing, ready, delivered] = created.body.items;
+      await db
+        .getRepository(OrderItem)
+        .update(preparing.id, { status: OrderItemStatus.IN_PREPARATION });
+      await db
+        .getRepository(OrderItem)
+        .update(ready.id, { status: OrderItemStatus.READY });
+      await db
+        .getRepository(OrderItem)
+        .update(delivered.id, {
+          status: OrderItemStatus.DELIVERED,
+          deliveredAt: new Date(),
+        });
+      const result = await request(app.getHttpServer())
+        .post(`${base}/orders/${created.body.id}/cancellations`)
+        .set('Authorization', auth())
+        .send({ reason: 'Duplicado' })
+        .expect(200);
+      expect(result.body.cancelledItemIds).toEqual([pending.id]);
+      expect(result.body.notCancelled).toEqual(
+        expect.arrayContaining([
+          { id: preparing.id, status: 'IN_PREPARATION' },
+          { id: ready.id, status: 'READY' },
+          { id: delivered.id, status: 'DELIVERED' },
+        ]),
+      );
+      expect(result.body.notCancelled).toHaveLength(3);
+      expect(
+        await db
+          .getRepository(OrderItem)
+          .findOneByOrFail({ id: other.body.items[0].id }),
+      ).toMatchObject({ status: OrderItemStatus.PENDING, cancelledAt: null });
+      for (const id of [preparing.id, ready.id, delivered.id]) {
+        expect(
+          await db.getRepository(OrderItem).findOneByOrFail({ id }),
+        ).toMatchObject({
+          cancellationReason: null,
+          cancelledAt: null,
+          cancelledByUserId: null,
+        });
+      }
+    });
+
+    it.each([
+      OrderItemStatus.IN_PREPARATION,
+      OrderItemStatus.READY,
+      OrderItemStatus.DELIVERED,
+      OrderItemStatus.CANCELLED,
+    ])(
+      'rechaza anular una unidad %s sin cambiar su auditoría',
+      async (status) => {
+        const created = await create();
+        const id = created.body.items[0].id;
+        const audit =
+          status === OrderItemStatus.CANCELLED
+            ? {
+                cancellationReason: 'Anterior',
+                cancelledAt: new Date('2026-11-30T12:00:00Z'),
+                cancelledByUserId: userIds.get(UserRole.MOZO),
+              }
+            : {};
+        await db
+          .getRepository(OrderItem)
+          .update(id, {
+            status,
+            deliveredAt:
+              status === OrderItemStatus.DELIVERED ? new Date() : null,
+            ...audit,
+          });
+        const before = await db
+          .getRepository(OrderItem)
+          .findOneByOrFail({ id });
+        await request(app.getHttpServer())
+          .post(`${base}/orders/${created.body.id}/cancellations`)
+          .set('Authorization', auth())
+          .send({ reason: 'Nuevo', itemIds: [id] })
+          .expect(409);
+        expect(
+          await db.getRepository(OrderItem).findOneByOrFail({ id }),
+        ).toEqual(before);
+      },
+    );
+
+    it('serializa preparación y anulación concurrentes y confirma una sola transición', async () => {
+      const created = await create();
+      const id = created.body.items[0].id;
+      const [cancellation, preparation] = await Promise.all([
+        request(app.getHttpServer())
+          .post(`${base}/orders/${created.body.id}/cancellations`)
+          .set('Authorization', auth(UserRole.MOZO))
+          .send({ reason: 'Duplicado', itemIds: [id] }),
+        request(app.getHttpServer())
+          .patch(`${base}/kitchen/items/${id}/status`)
+          .set('Authorization', auth(UserRole.COCINA))
+          .send({ status: 'IN_PREPARATION' }),
+      ]);
+      const item = await db.getRepository(OrderItem).findOneByOrFail({ id });
+      if (cancellation.status === 200) {
+        expect(preparation.status).toBe(409);
+        expect(item).toMatchObject({
+          status: OrderItemStatus.CANCELLED,
+          cancellationReason: 'Duplicado',
+          cancelledByUserId: userIds.get(UserRole.MOZO),
+          cancelledAt: expect.any(Date),
+        });
+      } else {
+        expect(cancellation.status).toBe(409);
+        expect(preparation.status).toBe(200);
+        expect(item).toMatchObject({
+          status: OrderItemStatus.IN_PREPARATION,
+          cancellationReason: null,
+          cancelledAt: null,
+          cancelledByUserId: null,
+        });
+      }
+    });
   });
 
 });

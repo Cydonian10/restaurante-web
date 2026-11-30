@@ -16,6 +16,7 @@ import { KitchenController } from './controllers/kitchen.controller.js';
 import { KitchenGuard } from './guards/kitchen.guard.js';
 import { ListKitchenItemsHandler } from './queries/list-kitchen-items/list-kitchen-items.handler.js';
 import { AdvanceOrderItemHandler } from './commands/advance-order-item/advance-order-item.handler.js';
+import { CancelOrderItemsHandler } from './commands/cancel-order-items/cancel-order-items.handler.js';
 import { AuthModule } from '../auth/auth.module.js';
 import { KitchenGateway } from './realtime/kitchen.gateway.js';
 import { KitchenEvents } from './realtime/kitchen-events.service.js';
@@ -42,6 +43,7 @@ import { KitchenEvents } from './realtime/kitchen-events.service.js';
     KitchenGuard,
     ListKitchenItemsHandler,
     AdvanceOrderItemHandler,
+    CancelOrderItemsHandler,
     KitchenGateway,
     KitchenEvents,
   ],

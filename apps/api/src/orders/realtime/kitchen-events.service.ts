@@ -38,4 +38,15 @@ export class KitchenEvents {
       this.logger.error('No se pudo publicar el estado del plato', error);
     }
   }
+
+  async itemCancelled(itemId: string, updatedAt: Date): Promise<void> {
+    try {
+      await this.gateway.broadcast('order.item.cancelled', {
+        id: itemId,
+        updatedAt,
+      });
+    } catch (error) {
+      this.logger.error('No se pudo publicar la anulación del plato', error);
+    }
+  }
 }

@@ -1,8 +1,9 @@
-import { Authenticate } from '@nestjs/authentication';
+import { Authenticate, CurrentUser } from '@nestjs/authentication';
 import {
   Body,
   Controller,
   Get,
+  HttpCode,
   Param,
   ParseUUIDPipe,
   Post,
@@ -23,9 +24,18 @@ import {
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import { JwtAuthProvider } from '../../auth/providers/jwt-auth.provider.js';
+import { UserRole } from '../../users/enums/user-role.enum.js';
 import { AddOrderItemsCommand } from '../commands/add-order-items/add-order-items.command.js';
-import { orderItemsSchema, type OrderItemsDto } from '../dtos/order.dto.js';
+import { CancelOrderItemsCommand } from '../commands/cancel-order-items/cancel-order-items.command.js';
 import {
+  cancelOrderItemsSchema,
+  orderItemsSchema,
+  type CancelOrderItemsDto,
+  type OrderItemsDto,
+} from '../dtos/order.dto.js';
+import {
+  CancelOrderItemsInputDto,
+  CancelOrderItemsResponseDto,
   OrderItemResponseDto,
   OrderItemsInputDto,
   OrderResponseDto,
@@ -71,5 +81,27 @@ export class OrdersController {
     @Body({ schema: orderItemsSchema }) body: OrderItemsDto,
   ) {
     return this.commands.execute(new AddOrderItemsCommand(id, body.items));
+  }
+
+  @Post(':id/cancellations')
+  @HttpCode(200)
+  @UseGuards(OrdersGuard)
+  @ApiOperation({ summary: 'Anular unidades pendientes de una orden' })
+  @ApiBody({ type: CancelOrderItemsInputDto })
+  @ApiOkResponse({ type: CancelOrderItemsResponseDto })
+  @ApiBadRequestResponse({ description: 'Motivo o unidades inválidos.' })
+  @ApiNotFoundResponse({ description: 'Orden o unidad no encontrada.' })
+  @ApiConflictResponse({
+    description: 'Atención cerrada o unidad individual ya no pendiente.',
+  })
+  cancelItems(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body({ schema: cancelOrderItemsSchema }) body: CancelOrderItemsDto,
+    @CurrentUser('id') userId: string,
+    @CurrentUser('role') role: UserRole,
+  ) {
+    return this.commands.execute(
+      new CancelOrderItemsCommand(id, body.reason, body.itemIds, userId, role),
+    );
   }
 }

@@ -8,6 +8,20 @@ import type {
 } from '@restaurante/contracts';
 import { OrderItemStatus } from '../enums/order-item-status.enum.js';
 
+export const cancelOrderItemsSchema = z
+  .object({
+    reason: z.string().trim().min(1),
+    itemIds: z
+      .array(z.uuid())
+      .min(1)
+      .refine((ids) => new Set(ids).size === ids.length, {
+        message: 'No se pueden repetir unidades',
+      })
+      .optional(),
+  })
+  .strict();
+export type CancelOrderItemsDto = z.infer<typeof cancelOrderItemsSchema>;
+
 export const advanceOrderItemSchema: z.ZodType<AdvanceOrderItemContract> = z
   .object({
     status: z.enum([
