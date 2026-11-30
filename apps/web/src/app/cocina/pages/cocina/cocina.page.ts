@@ -41,6 +41,7 @@ export class CocinaPage {
   }
 
   protected siguiente(estado: EstadoUnidadPedido): EstadoCocina | undefined {
+    if (estado === 'READY' || estado === 'DELIVERED') return undefined;
     const indice = this.columnas.findIndex((columna) => columna.estado === estado);
     return indice < 0 ? undefined : this.columnas[indice + 1]?.estado;
   }

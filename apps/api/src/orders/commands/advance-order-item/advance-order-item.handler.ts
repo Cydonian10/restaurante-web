@@ -30,7 +30,8 @@ export class AdvanceOrderItemHandler implements ICommandHandler<AdvanceOrderItem
   async execute({ itemId, status, role }: AdvanceOrderItemCommand) {
     if (
       !([UserRole.ADMIN, UserRole.COCINA, UserRole.MOZO] as UserRole[]).includes(role) ||
-      (role === UserRole.MOZO && status !== OrderItemStatus.DELIVERED)
+      (role === UserRole.MOZO && status !== OrderItemStatus.DELIVERED) ||
+      (role === UserRole.COCINA && status === OrderItemStatus.DELIVERED)
     ) {
       throw new ForbiddenException(
         'Rol no autorizado para cambiar este estado',

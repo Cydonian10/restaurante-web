@@ -3,7 +3,7 @@
     <div>
       <p class="encabezado__detalle">Servicio en curso</p>
       <h1 id="titulo-cocina">Cocina</h1>
-      <p class="encabezado__ayuda">Sigue cada pedido desde su preparación hasta la entrega.</p>
+      <p class="encabezado__ayuda">Prepara los pedidos y sigue sus entregas.</p>
     </div>
     <p role="status" class="conexion" [class.conexion--activa]="cocina.conexion() === 'conectado'">
       <span class="conexion__punto" aria-hidden="true"></span>
@@ -35,12 +35,12 @@
         <div cdkDropList [cdkDropListData]="columna.estado" [cdkDropListEnterPredicate]="puedeEntrar"
           [cdkDropListSortingDisabled]="true" (cdkDropListDropped)="soltar($event)" class="zona">
           @for (unidad of unidades(columna.estado); track unidad.id) {
-            <article cdkDrag [cdkDragData]="unidad" [cdkDragDisabled]="columna.estado === 'DELIVERED' || pendientes().has(unidad.id)"
+            <article cdkDrag [cdkDragData]="unidad" [cdkDragDisabled]="!siguiente(unidad.status) || pendientes().has(unidad.id)"
               (cdkDragStarted)="arrastrando.set(unidad)" (cdkDragEnded)="arrastrando.set(null)"
-              class="tarjeta" [class.tarjeta--movible]="columna.estado !== 'DELIVERED' && !pendientes().has(unidad.id)">
+              class="tarjeta" [class.tarjeta--movible]="!!siguiente(unidad.status) && !pendientes().has(unidad.id)">
               <div class="tarjeta__superior">
                 <span class="tipo">{{ tipos[unidad.productType] || 'Producto' }}</span>
-                @if (columna.estado !== 'DELIVERED') { <span class="agarre" aria-hidden="true">⠿</span> }
+                @if (siguiente(unidad.status)) { <span class="agarre" aria-hidden="true">⠿</span> }
               </div>
               <h3>{{ unidad.productName }}</h3>
               <div class="datos"><strong>Mesa {{ unidad.tableNumber }}</strong><span>{{ unidad.zoneName }}</span></div>
