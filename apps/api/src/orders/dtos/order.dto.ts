@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type {
   AdvanceOrderItemInputDto as AdvanceOrderItemContract,
+  CancelOrderItemsInputDto as CancelOrderItemsContract,
   CreateOrderLineDto as CreateOrderLineContract,
   CreateOrderSelectionDto as CreateOrderSelectionContract,
   CreateTableOrderDto as CreateTableOrderContract,
@@ -8,7 +9,7 @@ import type {
 } from '@restaurante/contracts';
 import { OrderItemStatus } from '../enums/order-item-status.enum.js';
 
-export const cancelOrderItemsSchema = z
+export const cancelOrderItemsSchema: z.ZodType<CancelOrderItemsContract> = z
   .object({
     reason: z.string().trim().min(1),
     itemIds: z
@@ -20,7 +21,7 @@ export const cancelOrderItemsSchema = z
       .optional(),
   })
   .strict();
-export type CancelOrderItemsDto = z.infer<typeof cancelOrderItemsSchema>;
+export type CancelOrderItemsDto = CancelOrderItemsContract;
 
 export const advanceOrderItemSchema: z.ZodType<AdvanceOrderItemContract> = z
   .object({

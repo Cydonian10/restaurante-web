@@ -2,6 +2,9 @@ import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import type {
   AdvanceOrderItemInputDto as AdvanceOrderItemContract,
   AdvanceOrderItemStatus as AdvanceOrderItemStatusContract,
+  CancelOrderItemsInputDto as CancelOrderItemsInputContract,
+  CancelOrderItemsResponseDto as CancelOrderItemsResponseContract,
+  NotCancelledOrderItemDto as NotCancelledOrderItemContract,
   CatalogSnapshotProductDto as CatalogSnapshotProductContract,
   CatalogSnapshotResponseDto as CatalogSnapshotContract,
   CreateOrderLineDto as OrderLineContract,
@@ -21,7 +24,7 @@ import type {
 } from '@restaurante/contracts';
 import { OrderItemStatus } from '../enums/order-item-status.enum.js';
 
-export class CancelOrderItemsInputDto {
+export class CancelOrderItemsInputDto implements CancelOrderItemsInputContract {
   @ApiProperty({ description: 'Motivo obligatorio de la anulación.' })
   reason: string;
   @ApiPropertyOptional({
@@ -34,12 +37,12 @@ export class CancelOrderItemsInputDto {
   itemIds?: string[];
 }
 
-export class NotCancelledOrderItemDto {
+export class NotCancelledOrderItemDto implements NotCancelledOrderItemContract {
   @ApiProperty({ format: 'uuid' }) id: string;
   @ApiProperty({ enum: OrderItemStatus }) status: OrderItemStatus;
 }
 
-export class CancelOrderItemsResponseDto {
+export class CancelOrderItemsResponseDto implements CancelOrderItemsResponseContract {
   @ApiProperty({ type: [String], format: 'uuid' }) cancelledItemIds: string[];
   @ApiProperty({ type: [NotCancelledOrderItemDto] })
   notCancelled: NotCancelledOrderItemDto[];
@@ -79,6 +82,12 @@ export class OrderItemResponseDto implements OrderItemResponseContract {
   @ApiProperty({ enum: OrderItemStatus }) status: OrderItemStatus;
   @ApiProperty({ type: String, format: 'date-time', nullable: true })
   deliveredAt: Date | null;
+  @ApiProperty({ type: String, nullable: true })
+  cancellationReason: string | null;
+  @ApiProperty({ type: String, format: 'date-time', nullable: true })
+  cancelledAt: Date | null;
+  @ApiProperty({ type: String, format: 'uuid', nullable: true })
+  cancelledByUserId: string | null;
   @ApiProperty({ type: String, format: 'date-time' }) createdAt: Date;
   @ApiProperty({ type: String, format: 'date-time' }) updatedAt: Date;
   @ApiPropertyOptional({ type: MenuSelectionResponseDto, nullable: true })

@@ -34,6 +34,9 @@ describe('CreateOrderHandler', () => {
         unitPrice: '12.50',
         status: 'PENDING',
         deliveredAt: null,
+        cancellationReason: null,
+        cancelledAt: null,
+        cancelledByUserId: null,
         orderId: result.id,
       });
     expect(fixture.manager.save).toHaveBeenCalledWith(

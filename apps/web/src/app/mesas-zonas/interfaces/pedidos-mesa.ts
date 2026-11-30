@@ -1,6 +1,8 @@
 import type {
   CatalogSnapshotProductDto,
   CatalogSnapshotResponseDto,
+  CancelOrderItemsInputDto,
+  CancelOrderItemsResponseDto,
   CreateOrderLineDto,
   CreateTableOrderDto,
   CreateTableOrderResponseDto,
@@ -17,11 +19,15 @@ import type {
 export type EstadoUnidadPedido = OrderItemStatus;
 export type SeleccionMenu = MenuSelectionResponseDto;
 
-export type UnidadPedido = Omit<OrderItemResponseDto, 'deliveredAt' | 'createdAt' | 'updatedAt'> & {
+export type UnidadPedido = Omit<OrderItemResponseDto, 'deliveredAt' | 'cancelledAt' | 'createdAt' | 'updatedAt'> & {
   deliveredAt: string | null;
+  cancelledAt: string | null;
   createdAt: string;
   updatedAt: string;
 };
+
+export type DatosAnulacion = CancelOrderItemsInputDto;
+export type ResultadoAnulacion = CancelOrderItemsResponseDto;
 
 export type PedidoMesa = Omit<OrderResponseDto, 'createdAt' | 'items'> & {
   createdAt: string;

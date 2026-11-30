@@ -146,6 +146,9 @@ export class CreateTableOrderHandler implements ICommandHandler<CreateTableOrder
             unitPrice: product.precio,
             status: OrderItemStatus.PENDING,
             deliveredAt: null,
+            cancellationReason: null,
+            cancelledAt: null,
+            cancelledByUserId: null,
           });
           const selection = line.selections?.[i];
           if (selection?.extraProductId || selection?.drinkProductId) {

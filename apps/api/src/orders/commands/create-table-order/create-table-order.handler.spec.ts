@@ -7,6 +7,7 @@ import { Product } from '../../../products/entities/product.entity.js';
 import { ProductType } from '../../../products/enums/product-type.enum.js';
 import { CatalogSnapshot } from '../../entities/catalog-snapshot.entity.js';
 import { TableSessionCustomer } from '../../entities/table-session-customer.entity.js';
+import { OrderItem } from '../../entities/order-item.entity.js';
 import { CreateTableOrderCommand } from './create-table-order.command.js';
 import { CreateTableOrderHandler } from './create-table-order.handler.js';
 
@@ -25,6 +26,18 @@ function fixture() {
 }
 
 describe('CreateTableOrderHandler', () => {
+  it('crea unidades pendientes con la auditoría de anulación vacía', async () => {
+    const f = fixture();
+    f.customer.findOneBy.mockResolvedValue({ id: 'otro' });
+    f.manager.save.mockImplementation(async (_entity, value) => ({ id: 'new', ...value }));
+    const result = await f.handler.execute(f.command);
+    expect(result.order.items[0]).toMatchObject({
+      status: 'PENDING', cancellationReason: null, cancelledAt: null, cancelledByUserId: null,
+    });
+    expect(f.manager.save).toHaveBeenCalledWith(OrderItem, expect.objectContaining({
+      cancellationReason: null, cancelledAt: null, cancelledByUserId: null,
+    }));
+  });
   it('rechaza cliente ajeno a la atención sin guardar datos', async () => {
     const f = fixture();
     await expect(f.handler.execute(f.command)).rejects.toBeInstanceOf(BadRequestException);

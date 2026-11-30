@@ -5,9 +5,11 @@ import { lastValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
   DatosNuevoPedido,
+  DatosAnulacion,
   DetalleAtencionMesa,
   InstantaneaCatalogo,
   PedidoCreado,
+  ResultadoAnulacion,
   UnidadPedido,
 } from '../interfaces/pedidos-mesa';
 
@@ -51,6 +53,15 @@ export class PedidosMesaService {
           this.http.patch<UnidadPedido>(`${this.api}/kitchen/items/${id}/status`, {
             status: 'DELIVERED',
           }),
+        ),
+    });
+  }
+
+  anularUnidades() {
+    return mutationOptions({
+      mutationFn: ({ orderId, data }: { orderId: string; data: DatosAnulacion }) =>
+        lastValueFrom(
+          this.http.post<ResultadoAnulacion>(`${this.api}/orders/${orderId}/cancellations`, data),
         ),
     });
   }

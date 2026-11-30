@@ -70,6 +70,9 @@ export async function saveOrderItems(
         unitPrice: product.precio,
         status: OrderItemStatus.PENDING,
         deliveredAt: null,
+        cancellationReason: null,
+        cancelledAt: null,
+        cancelledByUserId: null,
       });
       if (selection?.extraProductId || selection?.drinkProductId) {
         await manager.save(MenuSelection, {

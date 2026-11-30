@@ -34,6 +34,21 @@ export interface AdvanceOrderItemInputDto {
   status: AdvanceOrderItemStatus;
 }
 
+export interface CancelOrderItemsInputDto {
+  reason: string;
+  itemIds?: string[];
+}
+
+export interface NotCancelledOrderItemDto {
+  id: string;
+  status: OrderItemStatus;
+}
+
+export interface CancelOrderItemsResponseDto {
+  cancelledItemIds: string[];
+  notCancelled: NotCancelledOrderItemDto[];
+}
+
 export interface MenuSelectionResponseDto {
   id: string;
   orderItemId: string;
@@ -49,6 +64,9 @@ export interface OrderItemResponseDto {
   unitPrice: string;
   status: OrderItemStatus;
   deliveredAt: Date | string | null;
+  cancellationReason: string | null;
+  cancelledAt: Date | string | null;
+  cancelledByUserId: string | null;
   createdAt: Date | string;
   updatedAt: Date | string;
   menuSelection?: MenuSelectionResponseDto | null;
