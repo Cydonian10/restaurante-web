@@ -24,6 +24,13 @@ const detalle = (items: ReturnType<typeof unidad>[], total = '40.00') => ({
 describe('detalle de pedidos por mesa', () => {
   let http: HttpTestingController;
   let role: string;
+  beforeAll(() => {
+    Object.defineProperty(HTMLDialogElement.prototype, 'showModal', {
+      configurable: true,
+      value(this: HTMLDialogElement) { this.open = true; },
+    });
+  });
+  afterAll(() => { delete (HTMLDialogElement.prototype as Partial<HTMLDialogElement>).showModal; });
   beforeEach(() => {
     role = 'ADMIN';
     TestBed.configureTestingModule({ imports: [DetallePedidosMesa], providers: [{ provide: AuthService, useValue: { user: () => ({ role }) } }, provideHttpClient(), provideHttpClientTesting(), provideTanStackQuery(() => new QueryClient({ defaultOptions: { queries: { retry: false } } }))] });
@@ -69,11 +76,14 @@ describe('detalle de pedidos por mesa', () => {
     const fixture = await cargar([unidad('i1', 'PENDING'), unidad('i2', 'READY')]);
     const seleccion = fixture.nativeElement.querySelector('input[type="checkbox"]') as HTMLInputElement;
     expect(fixture.nativeElement.querySelectorAll('input[type="checkbox"]')).toHaveLength(1);
-    expect(boton(fixture.nativeElement, 'Anular seleccionadas').disabled).toBe(true);
-    seleccion.click();
+    expect(boton(fixture.nativeElement, 'Anular seleccionadas')).toBeUndefined();
+    (seleccion.closest('label')!.querySelector('span') as HTMLElement).click();
     await fixture.whenStable();
+    expect(seleccion.checked).toBe(true);
+    expect(fixture.nativeElement.textContent).toContain('1 unidad seleccionada');
     boton(fixture.nativeElement, 'Anular seleccionadas').click();
     await fixture.whenStable();
+    expect(fixture.nativeElement.querySelector('dialog')?.open).toBe(true);
     const form = fixture.nativeElement.querySelector('form') as HTMLFormElement;
     form.dispatchEvent(new Event('submit', { cancelable: true }));
     await fixture.whenStable();

@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angu
 import { HttpErrorResponse } from '@angular/common/http';
 import { injectMutation, injectQuery, QueryClient } from '@tanstack/angular-query';
 import { Button } from '@shared/components/button/button';
+import { Modal } from '@shared/components/modal/modal';
 import { AuthService } from '../../../auth/services/auth.service';
 import { DetalleAtencionMesa, EstadoUnidadPedido, UnidadPedido } from '../../interfaces/pedidos-mesa';
 import { PedidosMesaService } from '../../services/pedidos-mesa.service';
@@ -17,7 +18,7 @@ interface GrupoUnidad {
 
 @Component({
   selector: 'app-detalle-pedidos-mesa',
-  imports: [Button],
+  imports: [Button, Modal],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './detalle-pedidos-mesa.html',
 })
@@ -121,6 +122,10 @@ export class DetallePedidosMesa {
 
   protected seleccionDelPedido(items: UnidadPedido[]): string[] {
     return items.filter((item) => item.status === 'PENDING' && this.seleccionadas().has(item.id)).map((item) => item.id);
+  }
+
+  protected tienePendientes(items: UnidadPedido[]): boolean {
+    return items.some((item) => item.status === 'PENDING');
   }
 
   protected iniciarAnulacion(pedidoId: string, itemIds?: string[]): void {
