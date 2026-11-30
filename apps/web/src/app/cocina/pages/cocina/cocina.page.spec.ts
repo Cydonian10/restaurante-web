@@ -14,6 +14,7 @@ describe('tablero de cocina', () => {
         id: `i${indice}`, orderId: 'o1', productId: 'p1', productName: `Plato ${indice}`,
         unitPrice: '20.00', status: status as UnidadCocina['status'],
         deliveredAt: status === 'DELIVERED' ? '2026-11-30T12:00:00Z' : null,
+        cancellationReason: null, cancelledAt: null, cancelledByUserId: null,
         createdAt: '2026-11-30T11:00:00Z', updatedAt: '2026-11-30T12:00:00Z',
         productType: 'PLATO_FONDO', tableNumber: 1, zoneName: 'Salón', customerDisplayName: 'Ana',
       }),

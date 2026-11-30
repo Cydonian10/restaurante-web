@@ -8,6 +8,11 @@ import { EstadoUnidadPedido, UnidadPedido } from '../../mesas-zonas/interfaces/p
 
 export type EstadoConexionCocina = 'desconectado' | 'conectando' | 'conectado';
 
+interface AnulacionCocina {
+  id: string;
+  updatedAt: string;
+}
+
 const INTERVALO_RECONEXION = 3000;
 const INTERVALO_RESPALDO = 15000;
 
@@ -43,6 +48,7 @@ export class CocinaService {
   private consulta: Promise<void> | null = null;
   private consultarDespues = false;
   private cambiosDuranteConsulta: UnidadCocina[] = [];
+  private readonly anulaciones = new Map<string, number>();
 
   constructor() {
     inject(DestroyRef).onDestroy(() => this.detener());
@@ -62,6 +68,7 @@ export class CocinaService {
     this.generacion++;
     this.consultarDespues = false;
     this.cambiosDuranteConsulta = [];
+    this.anulaciones.clear();
     this.detenerRespaldo();
     if (this.reconexion !== null) clearTimeout(this.reconexion);
     this.reconexion = null;
@@ -86,7 +93,7 @@ export class CocinaService {
     const consulta = lastValueFrom(this.http.get<UnidadCocina[]>(`${this.api}/kitchen/items`))
       .then((unidades) => {
         if (!this.activo || this.generacion !== generacion) return;
-        let resultado = unidades;
+        let resultado = unidades.filter((unidad) => this.noAnulada(unidad));
         for (const unidad of this.cambiosDuranteConsulta) {
           resultado = this.incorporar(resultado, unidad);
         }
@@ -137,7 +144,7 @@ export class CocinaService {
       try {
         const payload = JSON.parse(message.data as string) as {
           event?: string;
-          data?: UnidadCocina | { items?: UnidadCocina[] } | null;
+          data?: UnidadCocina | AnulacionCocina | { items?: UnidadCocina[] } | null;
         };
         if (payload.event === 'authenticated') {
           this.conexionState.set('conectado');
@@ -151,6 +158,11 @@ export class CocinaService {
           payload.event === 'order.item.status-changed'
         ) {
           this.recibir(payload.data as UnidadCocina);
+        } else if (
+          this.conexionState() === 'conectado' &&
+          payload.event === 'order.item.cancelled'
+        ) {
+          this.recibirAnulacion(payload.data as AnulacionCocina);
         }
       } catch {
         // Ignorar mensajes que no respetan el protocolo del servidor.
@@ -192,7 +204,22 @@ export class CocinaService {
     this.unidadesState.update((actuales) => this.incorporar(actuales, unidad));
   }
 
+  private recibirAnulacion(anulacion: AnulacionCocina | null | undefined): void {
+    if (!anulacion || typeof anulacion.id !== 'string' || typeof anulacion.updatedAt !== 'string') return;
+    const fecha = Date.parse(anulacion.updatedAt);
+    if (!Number.isFinite(fecha)) return;
+    const anterior = this.anulaciones.get(anulacion.id);
+    if (anterior === undefined || fecha > anterior) this.anulaciones.set(anulacion.id, fecha);
+    this.unidadesState.update((actuales) => actuales.filter((unidad) => this.noAnulada(unidad)));
+  }
+
+  private noAnulada(unidad: UnidadCocina): boolean {
+    const anuladaEn = this.anulaciones.get(unidad.id);
+    return anuladaEn === undefined || Date.parse(unidad.updatedAt) > anuladaEn;
+  }
+
   private incorporar(actuales: UnidadCocina[], unidad: UnidadCocina): UnidadCocina[] {
+    if (!this.noAnulada(unidad)) return actuales;
     const indice = actuales.findIndex((actual) => actual.id === unidad.id);
     if (indice < 0) return [...actuales, unidad];
     if (actuales[indice].updatedAt > unidad.updatedAt) return actuales;
