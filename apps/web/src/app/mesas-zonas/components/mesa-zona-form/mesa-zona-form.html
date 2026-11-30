@@ -1,0 +1,44 @@
+<form class="space-y-4" (submit)="submit($event)" novalidate>
+  @if (kind() === 'zona') {
+    <app-input
+      label="Nombre de la zona"
+      inputId="zona-nombre"
+      [formField]="fields.name"
+      [submitted]="attempted()"
+    />
+  } @else {
+    <div class="rounded-xl bg-base-300 px-4 py-3 text-sm"><span class="text-base-content/65">Zona</span><p class="mt-1 font-semibold">{{ zoneName() }}</p></div>
+    <app-input
+      label="Número de mesa"
+      inputId="mesa-numero"
+      type="number"
+      [formField]="fields.number"
+      [submitted]="attempted()"
+    />
+    <app-input
+      label="Capacidad"
+      inputId="mesa-capacidad"
+      type="number"
+      [formField]="fields.capacity"
+      [submitted]="attempted()"
+    />
+  }
+  @if (error()) {
+    <p role="alert" class="text-sm text-error">{{ error() }}</p>
+  }
+  <div class="flex flex-wrap justify-end gap-2">
+    <button
+      appButton
+      type="button"
+      color="neutral"
+      variant="soft"
+      [disabled]="saving()"
+      (click)="cancelled.emit()"
+    >
+      Cancelar
+    </button>
+    <button appButton type="submit" [disabled]="saving()">
+      {{ saving() ? 'Guardando…' : 'Guardar' }}
+    </button>
+  </div>
+</form>

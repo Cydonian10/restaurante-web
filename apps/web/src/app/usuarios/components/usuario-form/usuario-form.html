@@ -1,0 +1,91 @@
+<form
+  (submit)="submit($event)"
+  novalidate
+  class="mt-7 rounded-2xl border border-base-content/10 bg-base-200 p-5 sm:p-7"
+>
+  <div class="grid gap-5 sm:grid-cols-2">
+    <div class="sm:col-span-2">
+      <h2 class="text-lg font-semibold">Datos de acceso</h2>
+      <p class="mt-1 text-sm text-base-content/65">Define la cuenta y el rol del usuario.</p>
+    </div>
+    <app-input
+      label="Correo"
+      inputId="email"
+      type="email"
+      [formField]="fields.email"
+      [submitted]="attempted()"
+    />
+    @if (!usuario()) {
+      <app-input
+        label="Contraseña"
+        inputId="password"
+        type="password"
+        hint="Entre 8 y 128 caracteres"
+        [formField]="fields.password"
+        [submitted]="attempted()"
+      />
+    }
+    <app-select
+      label="Rol"
+      inputId="role"
+      placeholder="Selecciona un rol"
+      [options]="roleOptions"
+      [formField]="fields.role"
+      [submitted]="attempted()"
+    />
+    <div class="border-t border-base-content/10 pt-5 sm:col-span-2">
+      <h2 class="text-lg font-semibold">Datos personales</h2>
+      <p class="mt-1 text-sm text-base-content/65">
+        Completa la información adicional si está disponible.
+      </p>
+    </div>
+    <app-input label="Nombre" inputId="name" [formField]="fields.name" [submitted]="attempted()" />
+    <app-input
+      label="Apellido"
+      inputId="lastName"
+      hint="Opcional"
+      [formField]="fields.lastName"
+      [submitted]="attempted()"
+    />
+    <app-input
+      label="Teléfono"
+      inputId="phone"
+      type="tel"
+      hint="Opcional"
+      [formField]="fields.phone"
+      [submitted]="attempted()"
+    />
+    <app-input
+      label="Documento"
+      inputId="document"
+      hint="Opcional"
+      [formField]="fields.document"
+      [submitted]="attempted()"
+    />
+    <app-input
+      label="Fecha de nacimiento"
+      inputId="birthDate"
+      type="date"
+      hint="Opcional"
+      [formField]="fields.birthDate"
+      [submitted]="attempted()"
+    />
+    <app-input
+      label="Residencia"
+      inputId="residence"
+      hint="Opcional"
+      [formField]="fields.residence"
+      [submitted]="attempted()"
+    />
+  </div>
+  @if (error()) {
+    <p role="alert" class="mt-5 text-sm text-error">{{ error() }}</p>
+  }
+  <div class="mt-7 flex justify-end gap-3">
+    <a appButton routerLink="/admin/usuarios" color="neutral" variant="ghost">Cancelar</a>
+    <button appButton type="submit" [disabled]="saving()">
+      <svg lucideSave class="size-4" aria-hidden="true"></svg>
+      {{ saving() ? 'Guardando…' : usuario() ? 'Guardar cambios' : 'Crear usuario' }}
+    </button>
+  </div>
+</form>

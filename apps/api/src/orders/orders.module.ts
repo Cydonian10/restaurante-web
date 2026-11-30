@@ -1,0 +1,49 @@
+import { CatalogSnapshotController } from './controllers/catalog-snapshot.controller.js';
+import { CreateCatalogSnapshotHandler } from './commands/create-catalog-snapshot/create-catalog-snapshot.handler.js';
+import { CreateTableOrderHandler } from './commands/create-table-order/create-table-order.handler.js';
+import { Module } from '@nestjs/common';
+import { CreateOrderHandler } from './commands/create-order/create-order.handler.js';
+import { AddOrderItemsHandler } from './commands/add-order-items/add-order-items.handler.js';
+import { GetOrderHandler } from './queries/get-order/get-order.handler.js';
+import { ListOrdersHandler } from './queries/list-orders/list-orders.handler.js';
+import { OrdersController } from './controllers/orders.controller.js';
+import { TableSessionOrdersController } from './controllers/table-session-orders.controller.js';
+import { TableSessionController } from './controllers/table-session.controller.js';
+import { GetTableSessionHandler } from './queries/get-table-session/get-table-session.handler.js';
+import { OrdersReadGuard } from './guards/orders-read.guard.js';
+import { OrdersGuard } from './guards/orders.guard.js';
+import { KitchenController } from './controllers/kitchen.controller.js';
+import { KitchenGuard } from './guards/kitchen.guard.js';
+import { ListKitchenItemsHandler } from './queries/list-kitchen-items/list-kitchen-items.handler.js';
+import { AdvanceOrderItemHandler } from './commands/advance-order-item/advance-order-item.handler.js';
+import { AuthModule } from '../auth/auth.module.js';
+import { KitchenGateway } from './realtime/kitchen.gateway.js';
+import { KitchenEvents } from './realtime/kitchen-events.service.js';
+
+@Module({
+  imports: [AuthModule],
+  controllers: [
+    OrdersController,
+    TableSessionOrdersController,
+    TableSessionController,
+    CatalogSnapshotController,
+    KitchenController,
+  ],
+  providers: [
+    CreateCatalogSnapshotHandler,
+    CreateTableOrderHandler,
+    OrdersGuard,
+    OrdersReadGuard,
+    GetTableSessionHandler,
+    CreateOrderHandler,
+    AddOrderItemsHandler,
+    GetOrderHandler,
+    ListOrdersHandler,
+    KitchenGuard,
+    ListKitchenItemsHandler,
+    AdvanceOrderItemHandler,
+    KitchenGateway,
+    KitchenEvents,
+  ],
+})
+export class OrdersModule {}

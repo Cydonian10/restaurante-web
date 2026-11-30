@@ -1,0 +1,278 @@
+<section class="mx-auto max-w-7xl" aria-labelledby="mesas-title">
+  <app-section-header
+    level="page"
+    headingId="mesas-title"
+    title="Mesas y zonas"
+    description="Consulta la distribución de tu salón de un vistazo."
+  />
+
+  @if (isAdmin() && !query.isPending() && !query.isError() && !formMode()) {
+    <div class="mt-5 flex flex-wrap gap-2">
+      <button appButton type="button" (click)="openForm('crear-zona')">
+        <svg lucidePlus class="size-4" aria-hidden="true"></svg> Nueva zona
+      </button>
+    </div>
+  }
+  @if (formMode(); as mode) {
+    <app-modal
+      [title]="
+        mode === 'crear-zona'
+          ? 'Nueva zona'
+          : mode === 'editar-zona'
+            ? 'Editar zona'
+            : mode === 'crear-mesa'
+              ? 'Nueva mesa'
+              : 'Editar mesa'
+      "
+      [busy]="saving()"
+      (closed)="formMode.set(null)"
+    >
+      <app-mesa-zona-form
+        [kind]="mode.endsWith('zona') ? 'zona' : 'mesa'"
+        [editing]="mode.startsWith('editar')"
+        [initialName]="mode === 'editar-zona' ? (zone()?.name ?? '') : ''"
+        [initialZone]="zone()?.id ?? ''"
+        [initialNumber]="mode === 'editar-mesa' ? '' + (table()?.number ?? '') : ''"
+        [initialCapacity]="mode === 'editar-mesa' ? '' + (table()?.capacity ?? '') : ''"
+        [zoneName]="zone()?.name ?? ''"
+        [saving]="saving()"
+        [error]="formError()"
+        (saved)="saveForm($event)"
+        (cancelled)="formMode.set(null)"
+      />
+    </app-modal>
+  }
+  @if (query.isPending()) {
+    <p class="mt-8" role="status">Cargando mesas y zonas…</p>
+  } @else if (query.isError()) {
+    <div role="alert" class="mt-8 rounded-xl border border-error/30 bg-base-200 p-5">
+      <p>No se pudieron cargar las mesas y zonas.</p>
+      <button
+        appButton
+        type="button"
+        variant="soft"
+        size="sm"
+        class="mt-3"
+        (click)="query.refetch()"
+      >
+        Reintentar
+      </button>
+    </div>
+  } @else if (!query.data()?.length) {
+    <div appCard class="mt-8 border border-base-content/10 p-8 text-center">
+      <p class="font-semibold">Todavía no hay zonas</p>
+      <p class="mt-2 text-sm text-base-content/65">Las zonas aparecerán aquí cuando se creen.</p>
+    </div>
+  } @else {
+    <div class="mt-8 grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_280px]">
+      <div appCard class="min-w-0 border border-base-content/10 p-5 sm:p-6">
+        <app-section-header
+          headingId="plano-title"
+          title="Plano del restaurante"
+          description="Selecciona una zona y una mesa para ver sus datos."
+        />
+        <div
+          class="mt-5 flex gap-2 overflow-x-auto border-b border-base-content/10"
+          role="tablist"
+          aria-label="Zonas"
+        >
+          @for (item of query.data(); track item.id) {
+            <button
+              type="button"
+              role="tab"
+              class="shrink-0 border-b-2 px-3 py-3 text-sm font-medium focus-visible:outline-2 focus-visible:outline-primary"
+              [class.border-primary]="zone()?.id === item.id"
+              [class.text-primary]="zone()?.id === item.id"
+              [class.border-transparent]="zone()?.id !== item.id"
+              [attr.aria-selected]="zone()?.id === item.id"
+              [disabled]="!!formMode()"
+              (click)="selectZone(item.id)"
+            >
+              {{ item.name }}
+            </button>
+          }
+        </div>
+        @if (zone(); as currentZone) {
+          @if (isAdmin() && !formMode()) {
+            <div class="mt-4 flex flex-wrap items-center gap-2">
+              <button appButton type="button" size="sm" (click)="openForm('crear-mesa')">
+                <svg lucidePlus class="size-4" aria-hidden="true"></svg> Nueva mesa
+              </button>
+              <button
+                appButton
+                type="button"
+                variant="ghost"
+                size="sm"
+                (click)="openForm('editar-zona')"
+              >
+                Editar zona</button
+              ><button
+                appButton
+                type="button"
+                color="error"
+                variant="ghost"
+                size="sm"
+                (click)="deleteKind.set('zona')"
+              >
+                Eliminar zona
+              </button>
+            </div>
+          }
+          <p class="my-4 text-sm">
+            <strong>{{ currentZone.name }}</strong>
+            <span class="text-base-content/60"
+              >· {{ currentZone.tables.length }}
+              {{ currentZone.tables.length === 1 ? 'mesa' : 'mesas' }}</span
+            >
+          </p>
+          @if (!currentZone.tables.length) {
+            <div
+              class="grid min-h-64 place-items-center rounded-xl border border-dashed border-base-content/20 text-center text-sm text-base-content/60"
+            >
+              Esta zona todavía no tiene mesas.
+            </div>
+          } @else {
+            <div
+              class="overflow-auto rounded-xl border border-base-content/10"
+              tabindex="0"
+              aria-label="Plano de mesas desplazable"
+            >
+              <div
+                class="plano-mesas relative bg-base-100"
+                [style.width.px]="planWidth()"
+                [style.height.px]="planHeight()"
+                style="
+                  background-image: radial-gradient(currentColor 0.7px, transparent 0.7px);
+                  background-size: 20px 20px;
+                  color: var(--base-content);
+                "
+              >
+                @for (mesa of currentZone.tables; track mesa.id) {
+                  <div
+                    cdkDrag
+                    cdkDragBoundary=".plano-mesas"
+                    [cdkDragDisabled]="!isAdmin() || !!formMode() || movingIds().has(mesa.id)"
+                    (cdkDragEnded)="moveTable($event, mesa)"
+                    class="absolute"
+                    [style.left.px]="mesa.positionX"
+                    [style.top.px]="mesa.positionY"
+                  >
+                    <button
+                      type="button"
+                      class="flex h-24 w-28 flex-col items-center justify-center gap-1 rounded-xl border bg-base-200 text-primary shadow-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                      [class.border-primary]="table()?.id === mesa.id"
+                      [class.ring-2]="table()?.id === mesa.id"
+                      [class.ring-primary]="table()?.id === mesa.id"
+                      [class.border-base-content/15]="table()?.id !== mesa.id"
+                      [disabled]="!!formMode()"
+                      [attr.aria-pressed]="table()?.id === mesa.id"
+                      [attr.aria-label]="'Mesa ' + mesa.number + ', ' + mesa.capacity + ' personas'"
+                      (click)="tableId.set(mesa.id)"
+                    >
+                      <svg lucideLayoutGrid class="size-5" aria-hidden="true"></svg>
+                      <strong class="text-sm">Mesa {{ mesa.number }}</strong>
+                      <span class="text-xs text-base-content/60">{{ mesa.capacity }} personas</span>
+                    </button>
+                    @if (isAdmin()) {
+                      <button
+                        cdkDragHandle
+                        type="button"
+                        class="absolute -top-2 -right-2 grid size-8 touch-none place-items-center rounded-full bg-primary text-primary-content shadow focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:opacity-50"
+                        [disabled]="!!formMode() || movingIds().has(mesa.id)"
+                        [attr.aria-label]="'Arrastrar mesa ' + mesa.number"
+                        title="Arrastrar mesa"
+                      >
+                        ⠿
+                      </button>
+                    }
+                  </div>
+                }
+              </div>
+            </div>
+          }
+        }
+      </div>
+      <aside
+        class="rounded-2xl border border-base-content/10 bg-base-200 p-5 sm:p-6"
+        aria-labelledby="detalle-title"
+      >
+        <app-section-header
+          headingId="detalle-title"
+          title="Detalle de la mesa"
+          description="Información de la mesa seleccionada."
+        />
+        @if (table(); as selected) {
+          <div class="mt-6 flex items-center gap-3 border-t border-base-content/10 pt-5">
+            <span
+              class="grid size-12 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary"
+              ><svg lucideLayoutGrid class="size-5" aria-hidden="true"></svg
+            ></span>
+            <div>
+              <h3 class="font-semibold">Mesa {{ selected.number }}</h3>
+              <p class="mt-1 text-sm text-base-content/60">{{ zone()?.name }}</p>
+            </div>
+          </div>
+          @if (isAdmin() && !formMode()) {
+            <div class="mt-4 flex flex-wrap gap-2">
+              <button
+                appButton
+                type="button"
+                variant="ghost"
+                size="sm"
+                (click)="openForm('editar-mesa')"
+              >
+                <svg lucidePencil class="size-4" aria-hidden="true"></svg> Editar mesa</button
+              ><button
+                appButton
+                type="button"
+                color="error"
+                variant="ghost"
+                size="sm"
+                (click)="deleteKind.set('mesa')"
+              >
+                <svg lucideTrash2 class="size-4" aria-hidden="true"></svg> Eliminar mesa
+              </button>
+            </div>
+          }
+          <div class="mt-6 flex items-center gap-2 text-sm">
+            <svg lucideArmchair class="size-4 text-primary" aria-hidden="true"></svg> Capacidad:
+            {{ selected.capacity }} personas
+          </div>
+          <app-detalle-pedidos-mesa [mesaId]="selected.id" />
+          @if (canCreateOrder()) {
+            <button appButton type="button" class="mt-5 w-full" (click)="orderOpen.set(true)">
+              <svg lucidePlus class="size-4" aria-hidden="true"></svg> Agregar pedido
+            </button>
+            @if (orderOpen()) {
+              <app-nuevo-pedido
+                [mesaId]="selected.id"
+                [mesaNumero]="selected.number"
+                (closed)="orderOpen.set(false)"
+              />
+            }
+          }
+        } @else {
+          <div
+            class="mt-6 flex items-start gap-3 border-t border-base-content/10 pt-5 text-sm text-base-content/60"
+          >
+            <svg lucideMousePointer2 class="size-5 shrink-0 text-primary" aria-hidden="true"></svg>
+            <p>Selecciona una mesa del plano para consultar sus datos.</p>
+          </div>
+        }
+      </aside>
+    </div>
+  }
+  <app-confirm-dialog
+    [open]="deleteKind() !== null"
+    [title]="deleteKind() === 'zona' ? 'Eliminar zona' : 'Eliminar mesa'"
+    [message]="
+      deleteKind() === 'zona'
+        ? '¿Eliminar la zona ' + (zone()?.name ?? '') + '?'
+        : '¿Eliminar la mesa ' + (table()?.number ?? '') + '?'
+    "
+    confirmLabel="Eliminar"
+    [busy]="deleting()"
+    (cancelled)="deleteKind.set(null)"
+    (confirmed)="confirmDelete()"
+  />
+</section>

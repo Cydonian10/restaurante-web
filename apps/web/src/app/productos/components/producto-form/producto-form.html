@@ -1,0 +1,72 @@
+<form
+  novalidate
+  (submit)="submit($event)"
+  class="mt-7 overflow-hidden rounded-2xl border border-base-content/10 bg-base-200"
+>
+  <div class="grid gap-8 p-5 sm:p-7 lg:grid-cols-[minmax(0,1fr)_minmax(16rem,0.62fr)] lg:gap-12">
+    <section aria-labelledby="detalles-producto" class="space-y-5">
+      <app-section-header
+        headingId="detalles-producto"
+        title="Detalles del producto"
+        description="Completa la información que verás en tu carta."
+      />
+      <app-input
+        label="Nombre"
+        inputId="producto-nombre"
+        placeholder="Ej. Lomo saltado"
+        [formField]="fields.nombre"
+        [submitted]="attempted()"
+      />
+      <app-textarea
+        label="Descripción (opcional)"
+        inputId="producto-descripcion"
+        placeholder="Cuenta un poco más sobre este producto"
+        [rows]="4"
+        [formField]="fields.descripcion"
+        [submitted]="attempted()"
+      />
+      <div class="grid gap-5 sm:grid-cols-2">
+        <app-input
+          label="Precio (S/)"
+          inputId="producto-precio"
+          placeholder="0.00"
+          [formField]="fields.precio"
+          [submitted]="attempted()"
+        />
+        <app-select
+          label="Tipo"
+          inputId="producto-tipo"
+          placeholder="Selecciona un tipo"
+          [options]="tipos"
+          [formField]="fields.tipo"
+          [submitted]="attempted()"
+        />
+      </div>
+    </section>
+
+    <section aria-labelledby="imagen-producto">
+      <div class="mb-5 border-b border-base-content/10 pb-4">
+        <h2 id="imagen-producto" class="text-lg font-semibold">Imagen del producto</h2>
+        <p class="mt-1 text-sm text-base-content/60">
+          Añade una foto para identificarlo fácilmente. Es opcional.
+        </p>
+      </div>
+      <app-image-upload
+        inputId="producto-imagen"
+        [existingImageUrl]="producto()?.imageUrl ?? null"
+        [disabled]="saving()"
+        (selectionChange)="imageChanged($event)"
+      />
+    </section>
+  </div>
+
+  <div
+    class="flex flex-wrap items-center justify-end gap-3 border-t border-base-content/10 bg-base-100/40 px-5 py-4 sm:px-7"
+  >
+    <a appButton routerLink="/admin/productos" color="neutral" variant="ghost">Cancelar</a>
+    <button appButton type="submit" [disabled]="saving() || !savingEnabled()">
+      <svg lucideSave class="size-4" aria-hidden="true"></svg>
+      {{ saving() ? 'Guardando…' : producto() ? 'Guardar cambios' : 'Crear producto' }}
+    </button>
+  </div>
+</form>

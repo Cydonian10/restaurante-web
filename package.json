@@ -6,10 +6,17 @@
     "build": "pnpm -r --if-present run build",
     "build:web": "pnpm --filter web build",
     "build:api": "pnpm --filter api build",
-    "dev:web": "pnpm --filter web start",
-    "dev:api": "pnpm --filter api start:dev",
+    "dev": "pnpm -r --parallel --stream --filter web --filter api run dev",
+    "dev:web": "pnpm --filter web run dev",
+    "dev:api": "pnpm --filter api run dev",
     "test": "pnpm -r --if-present run test",
     "test:web": "pnpm --filter web test",
-    "test:api": "pnpm --filter api test"
+    "test:api": "pnpm --filter api test",
+    "migration:create": "pnpm --filter api run migration:create",
+    "migration:generate": "pnpm --filter api run migration:generate",
+    "migration:show": "pnpm --filter api run migration:show",
+    "migration:run": "pnpm --filter api run migration:run",
+    "migration:revert": "pnpm --filter api run migration:revert",
+    "migration:drop": "pnpm --filter api run migration:drop"
   }
 }

@@ -223,6 +223,9 @@ importers:
       '@nestjs/websockets':
         specifier: ^12.6.3
         version: 12.6.3(@nestjs/common@12.6.3(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@12.6.3)(reflect-metadata@0.2.2)(rxjs@7.8.2)
+      '@restaurante/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
       cloudinary:
         specifier: ^2.11.0
         version: 2.11.0
@@ -335,6 +338,9 @@ importers:
       '@lucide/angular':
         specifier: ^1.80.0
         version: 1.84.0(@angular/common@22.3.0(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))
+      '@restaurante/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
       '@tanstack/angular-query':
         specifier: ^5.108.4
         version: 5.108.4(@angular-devkit/schematics@22.3.0(chokidar@6.0.0))(@angular/common@22.3.0(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(rxjs@7.8.2))(@angular/core@22.3.0(@angular/compiler@22.3.0)(rxjs@7.8.2))(@schematics/angular@22.3.0(chokidar@6.0.0))(typescript@6.0.3)
@@ -378,6 +384,8 @@ importers:
       vitest:
         specifier: ^4.0.8
         version: 4.1.12(@types/node@24.19.4)(@vitest/coverage-v8@4.1.12)(jsdom@28.1.0(@noble/hashes@1.8.0)(supports-color@8.1.1))(vite@8.4.0(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(sass-embedded@1.108.2)(sass@1.108.2))
+
+  packages/contracts: {}
 
 packages:
 

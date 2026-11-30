@@ -1,0 +1,13 @@
+<section class="mx-auto max-w-7xl">
+  <a
+    appButton
+    routerLink="/admin/usuarios"
+    variant="ghost"
+    color="neutral"
+    size="sm"
+    class="-ml-3 mb-5"
+    ><svg lucideArrowLeft class="size-4" aria-hidden="true"></svg> Volver a usuarios</a
+  >
+  <app-section-header level="page" headingId="crear-usuario-title" title="Crear usuario" description="Completa los datos de la persona y selecciona su rol." />
+  <app-usuario-form [saving]="mutation.isPending()" [error]="error()" (saved)="save($event)" />
+</section>

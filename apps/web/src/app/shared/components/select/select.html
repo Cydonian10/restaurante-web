@@ -1,0 +1,28 @@
+<label [attr.for]="id() || null" class="block text-xs font-semibold"
+  >{{ label() }}
+  @if (required()) {
+    <span class="text-secondary" aria-hidden="true">*</span>
+  }
+</label>
+<select
+  [id]="id()"
+  [value]="value()"
+  [disabled]="disabled()"
+  [required]="required()"
+  [attr.aria-invalid]="displayedError() ? 'true' : null"
+  [attr.aria-describedby]="displayedError() ? id() + '-error' : null"
+  (input)="value.set($any($event.target).value)"
+  (change)="value.set($any($event.target).value)"
+  (blur)="touch.emit()"
+  class="mt-2 w-full rounded-xl bg-base-300 px-4 py-2.5 text-sm outline-2 outline-transparent focus-visible:outline-primary disabled:opacity-50"
+>
+  <option value="">{{ placeholder() }}</option>
+  @for (option of options(); track option.value) {
+    <option [value]="option.value">{{ option.label }}</option>
+  }
+</select>
+@if (displayedError()) {
+  <p [id]="id() + '-error'" role="alert" class="mt-1 text-xs text-error">{{ displayedError() }}</p>
+} @else if (hint()) {
+  <p class="mt-1 text-sm text-base-content/70">{{ hint() }}</p>
+}

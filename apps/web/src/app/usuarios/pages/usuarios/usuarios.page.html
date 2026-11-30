@@ -1,0 +1,153 @@
+<section aria-labelledby="usuarios-title" class="mx-auto max-w-7xl">
+  <header class="flex flex-wrap items-end justify-between gap-5">
+    <app-section-header level="page" headingId="usuarios-title" title="Usuarios" description="Consulta y administra los usuarios del restaurante." />
+    <a routerLink="/admin/usuarios/crear" appButton
+      ><svg lucidePlus class="size-4" aria-hidden="true"></svg> Agregar usuario</a
+    >
+  </header>
+  <div
+    class="mt-8 grid gap-4 rounded-2xl border border-base-content/10 bg-base-200 p-5 sm:grid-cols-2"
+  >
+    <app-input
+      label="Buscar por nombre o correo"
+      inputId="buscar-usuario"
+      type="search"
+      placeholder="Buscar usuario"
+      [value]="search()"
+      (valueChange)="changeSearch($event)"
+    />
+    <app-select
+      label="Rol"
+      inputId="rol-usuario"
+      placeholder="Todos los roles"
+      [options]="roleOptions"
+      [value]="role()"
+      (valueChange)="changeRole($event)"
+    />
+  </div>
+  <ng-template #nombre let-usuario>{{
+    (usuario.person?.name || '') +
+      (usuario.person?.lastName ? ' ' + usuario.person.lastName : '') || 'Sin nombre'
+  }}</ng-template>
+  <ng-template #telefono let-usuario>{{ usuario.person?.phone || 'Sin teléfono' }}</ng-template>
+  <ng-template #verificacion let-usuario>
+    <span class="inline-flex items-center gap-1.5 whitespace-nowrap">
+      @if (usuario.emailVerified) {
+        <svg lucideCircleCheck class="size-4 text-success" aria-hidden="true"></svg>
+      } @else {
+        <svg lucideCircleX class="size-4 text-base-content/50" aria-hidden="true"></svg>
+      }
+      {{ usuario.emailVerified ? 'Verificado' : 'No verificado' }}
+    </span>
+  </ng-template>
+  <ng-template #estado let-usuario>
+    <span
+      class="inline-flex items-center gap-2 whitespace-nowrap rounded-full px-3 py-1 text-xs font-semibold"
+      [class]="usuario.isActive ? 'bg-success/15 text-success' : 'bg-base-300 text-base-content/65'"
+    >
+      <span
+        class="size-1.5 rounded-full"
+        [class]="usuario.isActive ? 'bg-success' : 'bg-base-content/50'"
+        aria-hidden="true"
+      ></span>
+      {{ usuario.isActive ? 'Activo' : 'Inactivo' }}
+    </span>
+  </ng-template>
+  <ng-template #acciones let-usuario>
+    <div class="flex flex-wrap gap-1">
+      <a
+        appButton
+        size="sm"
+        variant="ghost"
+        color="neutral"
+        [routerLink]="['/admin/usuarios', usuario.id, 'editar']"
+        [attr.aria-label]="'Editar ' + usuario.email"
+        >Editar</a
+      >
+      <button
+        appButton
+        type="button"
+        size="sm"
+        variant="ghost"
+        color="neutral"
+        [attr.aria-label]="'Cambiar contraseña de ' + usuario.email"
+        (click)="passwordError.set(''); passwordUser.set(usuario)"
+      >
+        Contraseña
+      </button>
+      <button
+        appButton
+        type="button"
+        size="sm"
+        variant="ghost"
+        [disabled]="activityMutation.isPending()"
+        [attr.aria-label]="(usuario.isActive ? 'Desactivar ' : 'Reactivar ') + usuario.email"
+        (click)="usuario.isActive ? selected.set(usuario) : changeActivity(usuario)"
+      >
+        {{ usuario.isActive ? 'Desactivar' : 'Reactivar' }}
+      </button>
+    </div>
+  </ng-template>
+  <div class="mt-7">
+    @if (query.isError()) {
+      <div role="alert" class="rounded-xl border border-error/30 p-4">
+        <p>No se pudieron cargar los usuarios.</p>
+        <button
+          appButton
+          type="button"
+          variant="soft"
+          size="sm"
+          class="mt-3"
+          (click)="query.refetch()"
+        >
+          <svg lucideRefreshCw class="size-4" aria-hidden="true"></svg> Reintentar
+        </button>
+      </div>
+    } @else {
+      @if (query.data(); as data) {
+        <p class="mb-3 text-sm font-medium text-base-content/65">
+          {{ data.total }} {{ data.total === 1 ? 'usuario encontrado' : 'usuarios encontrados' }}
+        </p>
+      }
+      <app-table
+        [columns]="columns"
+        [rows]="query.data()?.items ?? []"
+        [loading]="query.isPending()"
+        [cellTemplates]="{
+          nombre: nombre,
+          telefono: telefono,
+          verificacion: verificacion,
+          estado: estado,
+          acciones: acciones,
+        }"
+      />
+      @if (query.data(); as data) {
+        <div class="mt-4">
+          <app-pagination
+            [page]="data.page"
+            [totalPages]="data.totalPages"
+            (pageChange)="page.set($event)"
+          />
+        </div>
+      }
+    }
+  </div>
+  <app-confirm-dialog
+    [open]="selected() !== null"
+    title="Desactivar usuario"
+    [message]="'¿Desactivar a ' + (selected()?.email ?? '') + '? Ya no podrá acceder.'"
+    confirmLabel="Desactivar"
+    [busy]="activityMutation.isPending()"
+    (cancelled)="selected.set(null)"
+    (confirmed)="changeActivity(selected()!)"
+  />
+  @if (passwordUser(); as usuario) {
+    <app-password-dialog
+      [email]="usuario.email"
+      [busy]="passwordMutation.isPending()"
+      [error]="passwordError()"
+      (cancelled)="passwordUser.set(null)"
+      (saved)="changePassword($event)"
+    />
+  }
+</section>

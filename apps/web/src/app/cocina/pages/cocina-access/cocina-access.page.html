@@ -1,0 +1,12 @@
+@if (auth.profile.isLoading()) {
+  <p role="status">Comprobando acceso…</p>
+} @else if (auth.profile.error()) {
+  <p role="alert">No se pudo comprobar tu acceso.</p>
+  <button type="button" class="mt-2 text-primary underline" (click)="auth.profile.reload()">Reintentar</button>
+} @else if (puedeConsultarCocina(auth.user()?.role)) {
+  <app-cocina-page />
+} @else {
+  <h1 class="text-2xl font-semibold">Acceso denegado</h1>
+  <p class="mt-2">No tienes permisos para consultar cocina.</p>
+  <a class="mt-4 inline-block text-primary underline" routerLink="/admin">Volver al panel</a>
+}

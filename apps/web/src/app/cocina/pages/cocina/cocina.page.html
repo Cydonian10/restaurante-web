@@ -1,0 +1,56 @@
+<section aria-labelledby="titulo-cocina">
+  <div class="flex flex-wrap items-start justify-between gap-3">
+    <div>
+      <h1 id="titulo-cocina" class="text-2xl font-semibold">Cocina</h1>
+      <p class="mt-1 text-sm text-base-content/65">Arrastra cada plato a la siguiente etapa.</p>
+    </div>
+    <p role="status" class="text-sm text-base-content/65">
+      @switch (cocina.conexion()) {
+        @case ('conectado') { Conectado en tiempo real }
+        @case ('conectando') { Conectando… }
+        @case ('desconectado') { Desconectado · intentando reconectar }
+      }
+    </p>
+  </div>
+
+  @if (cocina.error()) {
+    <div role="alert" class="mt-4 rounded-lg border border-error/30 p-3 text-sm">
+      No se pudo actualizar la cola de cocina.
+      <button type="button" class="ml-2 text-primary underline" (click)="cocina.actualizar()">Reintentar</button>
+    </div>
+  }
+  @if (errorMovimiento()) {
+    <p role="alert" class="mt-4 rounded-lg border border-error/30 p-3 text-sm">{{ errorMovimiento() }}</p>
+  }
+  @if (cocina.cargando() && !cocina.unidades().length) {
+    <p role="status" class="mt-5 text-sm">Cargando pedidos…</p>
+  }
+
+  <div cdkDropListGroup class="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
+    @for (columna of columnas; track columna.estado) {
+      <section class="min-w-0 rounded-xl border border-base-content/10 bg-base-200/50 p-3" [attr.aria-label]="columna.titulo">
+        <h2 class="mb-3 flex items-center justify-between gap-2 font-semibold">
+          {{ columna.titulo }} <span class="text-sm text-base-content/60">{{ unidades(columna.estado).length }}</span>
+        </h2>
+        <div cdkDropList [cdkDropListData]="columna.estado" [cdkDropListEnterPredicate]="puedeEntrar"
+          [cdkDropListSortingDisabled]="true" (cdkDropListDropped)="soltar($event)"
+          class="min-h-28 space-y-3 rounded-lg">
+          @for (unidad of unidades(columna.estado); track unidad.id) {
+            <article cdkDrag [cdkDragData]="unidad" [cdkDragDisabled]="columna.estado === 'DELIVERED' || pendientes().has(unidad.id)"
+              class="rounded-lg border border-base-content/10 bg-base-100 p-3 shadow-sm"
+              [class.cursor-grab]="columna.estado !== 'DELIVERED' && !pendientes().has(unidad.id)">
+              <h3 class="font-semibold">{{ unidad.productName }}</h3>
+              <p class="mt-2 text-sm">Mesa {{ unidad.tableNumber }} · {{ unidad.zoneName }}</p>
+              <p class="mt-1 text-sm text-base-content/65">{{ unidad.customerDisplayName }}</p>
+              @if (pendientes().has(unidad.id)) {
+                <p role="status" class="mt-2 text-xs text-base-content/60">Guardando…</p>
+              }
+            </article>
+          } @empty {
+            <p class="px-1 py-3 text-sm text-base-content/50">Sin platos</p>
+          }
+        </div>
+      </section>
+    }
+  </div>
+</section>

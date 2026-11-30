@@ -1,0 +1,158 @@
+<section aria-labelledby="productos-title" class="mx-auto max-w-7xl">
+  <header class="flex flex-wrap items-end justify-between gap-5">
+    <app-section-header level="page" headingId="productos-title" title="Nuestra carta" description="Organiza tus productos y mantenlos al día para cada pedido." />
+    <a routerLink="/admin/productos/crear" appButton
+      ><svg lucidePlus class="size-4.5" aria-hidden="true"></svg> Agregar producto</a
+    >
+  </header>
+
+  <div
+    class="mt-8 grid gap-4 rounded-2xl border border-base-content/10 bg-base-200 p-5 sm:grid-cols-2"
+  >
+    <app-input
+      label="Buscar por nombre"
+      inputId="buscar-producto"
+      type="search"
+      placeholder="Buscar producto"
+      [value]="nombre()"
+      (valueChange)="changeSearch($event)"
+    />
+    <app-select
+      label="Tipo de producto"
+      inputId="tipo-producto"
+      placeholder="Todos los tipos"
+      [options]="tipos"
+      [value]="tipo()"
+      (valueChange)="changeType($event)"
+    />
+  </div>
+
+  <ng-template #imagen let-producto>
+    @if (producto.imageUrl) {
+      <img
+        [src]="producto.imageUrl"
+        [alt]="producto.nombre"
+        class="size-12 rounded-lg object-cover"
+      />
+    } @else {
+      <span
+        class="grid size-12 place-items-center rounded-lg bg-base-300 text-base-content/45"
+        aria-label="Sin imagen"
+        ><svg lucideImage class="size-5" aria-hidden="true"></svg
+      ></span>
+    }
+  </ng-template>
+  <ng-template #tipoCelda let-producto
+    ><span class="whitespace-nowrap rounded-lg bg-base-300 px-2.5 py-1.5 text-xs font-medium">{{
+      typeLabel(producto.tipo)
+    }}</span></ng-template
+  >
+  <ng-template #precio let-producto
+    ><span class="whitespace-nowrap font-semibold tabular-nums"
+      >S/ {{ producto.precio | number: '1.2-2' }}</span
+    ></ng-template
+  >
+  <ng-template #disponibilidad let-producto>
+    <button
+      type="button"
+      class="inline-flex min-h-9 items-center gap-2 whitespace-nowrap rounded-full px-3 text-xs font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secondary disabled:cursor-not-allowed disabled:opacity-50"
+      [class]="
+        producto.disponible ? 'bg-success/15 text-base-content' : 'bg-base-300 text-base-content/70'
+      "
+      [disabled]="availabilityMutation.isPending() || deleteMutation.isPending()"
+      [attr.aria-label]="
+        (producto.disponible ? 'Marcar no disponible: ' : 'Marcar disponible: ') + producto.nombre
+      "
+      (click)="changeAvailability(producto)"
+    >
+      <span
+        class="size-1.5 rounded-full"
+        [class]="producto.disponible ? 'bg-success' : 'bg-base-content/50'"
+        aria-hidden="true"
+      ></span>
+      {{ producto.disponible ? 'Disponible' : 'No disponible' }}
+    </button>
+  </ng-template>
+  <ng-template #acciones let-producto>
+    <div class="flex items-center gap-1">
+      <a
+        appButton
+        size="icon"
+        variant="ghost"
+        color="neutral"
+        [routerLink]="['/admin/productos', producto.id, 'editar']"
+        [attr.aria-label]="'Editar: ' + producto.nombre"
+        title="Editar"
+      >
+        <svg lucidePencil class="size-4" aria-hidden="true"></svg>
+      </a>
+      <button
+        appButton
+        type="button"
+        size="icon"
+        variant="ghost"
+        color="error"
+        [disabled]="availabilityMutation.isPending() || deleteMutation.isPending()"
+        [attr.aria-label]="'Dar de baja: ' + producto.nombre"
+        title="Dar de baja"
+        (click)="selectForDeletion(producto)"
+      >
+        <svg lucideTrash class="size-4" aria-hidden="true"></svg>
+      </button>
+    </div>
+  </ng-template>
+
+  <div class="mt-7">
+    @if (query.isError()) {
+      <div role="alert" class="rounded-xl border border-error/30 p-4">
+        <p>No se pudieron cargar los productos.</p>
+        <button
+          appButton
+          type="button"
+          variant="soft"
+          size="sm"
+          class="mt-3"
+          (click)="query.refetch()"
+        >
+          Reintentar
+        </button>
+      </div>
+    } @else {
+      @if (query.data(); as data) {
+        <p class="mb-3 text-sm font-medium text-base-content/65">
+          {{ data.total }} {{ data.total === 1 ? 'producto encontrado' : 'productos encontrados' }}
+        </p>
+      }
+      <app-table
+        [columns]="columns"
+        [rows]="query.data()?.items ?? []"
+        [loading]="query.isPending()"
+        [cellTemplates]="{
+          imageUrl: imagen,
+          tipo: tipoCelda,
+          precio: precio,
+          disponible: disponibilidad,
+          acciones: acciones,
+        }"
+      />
+      @if (query.data(); as data) {
+        <div class="mt-4">
+          <app-pagination
+            [page]="data.page"
+            [totalPages]="data.totalPages"
+            (pageChange)="page.set($event)"
+          />
+        </div>
+      }
+    }
+  </div>
+  <app-confirm-dialog
+    [open]="selected() !== null"
+    title="Dar de baja producto"
+    [message]="'¿Dar de baja ' + (selected()?.nombre ?? '') + '?'"
+    confirmLabel="Dar de baja"
+    [busy]="deleteMutation.isPending()"
+    (cancelled)="selected.set(null)"
+    (confirmed)="confirmDelete()"
+  />
+</section>
