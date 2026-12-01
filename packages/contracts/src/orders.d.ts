@@ -108,6 +108,11 @@ export interface CustomerPaymentRecordDto {
   paidAt: Date | string;
 }
 
+export interface PaymentHistoryItemDto extends CustomerPaymentRecordDto {
+  tableNumber: number;
+  customerName: string;
+}
+
 export interface CreateCustomerPaymentDto {
   method: PaymentMethod;
 }

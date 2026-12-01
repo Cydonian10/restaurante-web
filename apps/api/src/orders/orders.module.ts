@@ -24,6 +24,9 @@ import { KitchenGateway } from './realtime/kitchen.gateway.js';
 import { KitchenEvents } from './realtime/kitchen-events.service.js';
 import { PaymentTicketsController } from './controllers/payment-tickets.controller.js';
 import { PaymentTicketService } from './tickets/payment-ticket.service.js';
+import { PaymentHistoryController } from './controllers/payment-history.controller.js';
+import { ListPaymentHistoryService } from './queries/list-payment-history/list-payment-history.service.js';
+import { ListUsersAdminGuard } from '../users/guards/list-users-admin.guard.js';
 
 @Module({
   imports: [AuthModule],
@@ -33,6 +36,7 @@ import { PaymentTicketService } from './tickets/payment-ticket.service.js';
     TableSessionController,
     TableSessionPaymentsController,
     PaymentTicketsController,
+    PaymentHistoryController,
     CatalogSnapshotController,
     KitchenController,
   ],
@@ -52,6 +56,8 @@ import { PaymentTicketService } from './tickets/payment-ticket.service.js';
     CancelOrderItemsHandler,
     PayCustomerAccountHandler,
     PaymentTicketService,
+    ListPaymentHistoryService,
+    ListUsersAdminGuard,
     KitchenGateway,
     KitchenEvents,
   ],
