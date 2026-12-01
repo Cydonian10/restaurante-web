@@ -22,6 +22,8 @@ import { PayCustomerAccountHandler } from './commands/pay-customer-account/pay-c
 import { AuthModule } from '../auth/auth.module.js';
 import { KitchenGateway } from './realtime/kitchen.gateway.js';
 import { KitchenEvents } from './realtime/kitchen-events.service.js';
+import { PaymentTicketsController } from './controllers/payment-tickets.controller.js';
+import { PaymentTicketService } from './tickets/payment-ticket.service.js';
 
 @Module({
   imports: [AuthModule],
@@ -30,6 +32,7 @@ import { KitchenEvents } from './realtime/kitchen-events.service.js';
     TableSessionOrdersController,
     TableSessionController,
     TableSessionPaymentsController,
+    PaymentTicketsController,
     CatalogSnapshotController,
     KitchenController,
   ],
@@ -48,6 +51,7 @@ import { KitchenEvents } from './realtime/kitchen-events.service.js';
     AdvanceOrderItemHandler,
     CancelOrderItemsHandler,
     PayCustomerAccountHandler,
+    PaymentTicketService,
     KitchenGateway,
     KitchenEvents,
   ],

@@ -53,6 +53,7 @@ El PDF se genera bajo demanda y no se guarda una copia. El historial consulta lo
 - **Sí:** formato térmico de 80 mm y diseño inspirado en la referencia, con el nombre «mesa lista.».
 - **Sí:** regenerar el ticket desde los datos persistidos y conservar acceso a pagos de atenciones cerradas.
 - **Sí:** historial exclusivo de `ADMIN`; `ADMIN` y `MOZO` pueden abrir el ticket al registrar un pago.
+- **Sí:** identificar cada pedido en el ticket con los primeros ocho caracteres de su UUID existente, sin añadir una numeración correlativa.
 - **No:** generar ticket para cuentas sin pago ni emitir un comprobante fiscal.
 
 ## Riesgos
