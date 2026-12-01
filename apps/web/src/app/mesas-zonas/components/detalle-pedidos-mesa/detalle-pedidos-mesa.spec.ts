@@ -48,6 +48,24 @@ describe('detalle de pedidos por mesa', () => {
     return fixture;
   }
 
+  it.each(['ADMIN', 'MOZO'])('%s abre el ticket del pago incluso al cerrar la atención', async (currentRole) => {
+    role = currentRole;
+    const fixture = TestBed.createComponent(DetallePedidosMesa);
+    fixture.componentRef.setInput('mesaId', 'm1');
+    const response = { tableId: 'm1', session: { id: 's1', customers: [{ id: 'c1', sequence: 1, name: 'Ana', displayName: 'Ana', total: '20.00', payableAmount: '20.00', paymentStatus: 'READY', payment: null, orders: [{ id: 'o1', items: [unidad('i1', 'DELIVERED')] }] }] } };
+    await vi.waitFor(() => http.expectOne((r) => r.url.endsWith('/dining/tables/m1/session')).flush(response));
+    await fixture.whenStable();
+    boton(fixture.nativeElement, 'Registrar pago').click();
+    await fixture.whenStable();
+    (fixture.nativeElement.querySelector('form') as HTMLFormElement).dispatchEvent(new Event('submit', { cancelable: true }));
+    await vi.waitFor(() => http.expectOne((r) => r.url.endsWith('/customers/c1/payment')).flush({ customerId: 'c1', paymentId: 'p1', amount: '20.00', method: 'CASH', paidAt: '2026-12-01T18:00:00Z', resolvedWithoutPayment: false }));
+    await vi.waitFor(() => http.expectOne((r) => r.url.endsWith('/payments/p1/ticket')).flush(new Blob(['error']), { status: 500, statusText: 'Error' }));
+    await vi.waitFor(() => http.expectOne((r) => r.url.endsWith('/dining/tables/m1/session')).flush({ tableId: 'm1', session: null }));
+    await fixture.whenStable();
+    expect(fixture.nativeElement.textContent).toContain('El pago ya fue registrado');
+    expect(fixture.nativeElement.textContent).toContain('Reintentar');
+  });
+
   it.each(['ADMIN', 'MOZO'])('%s puede entregar únicamente las unidades listas', async (currentRole) => {
     role = currentRole;
     const fixture = await cargar([unidad('i1', 'PENDING'), unidad('i2', 'READY'), unidad('i3', 'DELIVERED')]);

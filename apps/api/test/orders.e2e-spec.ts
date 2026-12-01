@@ -406,6 +406,31 @@ describe('órdenes HTTP en base temporal exclusiva', () => {
     }
   });
 
+  it('genera el ticket de un pago y restringe el historial después del cierre', async () => {
+    const order = await request(app.getHttpServer())
+      .post(`${base}/table-sessions/${session.id}/orders`)
+      .set('Authorization', auth()).send(payload()).expect(201);
+    await deliver(order.body.items[0].id);
+    const payment = await request(app.getHttpServer())
+      .post(`${base}/table-sessions/${session.id}/customers/${order.body.customerId}/payment`)
+      .set('Authorization', auth(UserRole.MOZO)).send({ method: 'YAPE' }).expect(201);
+    expect(payment.body.paymentId).toBeDefined();
+    expect((await db.getRepository(TableSession).findOneByOrFail({ id: session.id })).closedAt).not.toBeNull();
+    const ticketPath = `${base}/payments/${payment.body.paymentId}/ticket`;
+    for (const role of [UserRole.ADMIN, UserRole.MOZO]) {
+      const pdf = await request(app.getHttpServer()).get(ticketPath).set('Authorization', auth(role)).expect(200);
+      expect(pdf.headers['content-type']).toContain('application/pdf');
+      expect(pdf.body.subarray(0, 5).toString()).toBe('%PDF-');
+    }
+    for (const role of [UserRole.COCINA, UserRole.ATENCION, UserRole.CLIENTE])
+      await request(app.getHttpServer()).get(ticketPath).set('Authorization', auth(role)).expect(403);
+    await request(app.getHttpServer()).get(`${base}/payments/${randomUUID()}/ticket`).set('Authorization', auth()).expect(404);
+    const history = await request(app.getHttpServer()).get(`${base}/payments`).set('Authorization', auth()).expect(200);
+    expect(history.body).toContainEqual(expect.objectContaining({ id: payment.body.paymentId, amount: '12.50', method: 'YAPE', tableNumber: 1 }));
+    for (const role of [UserRole.MOZO, UserRole.COCINA, UserRole.ATENCION, UserRole.CLIENTE])
+      await request(app.getHttpServer()).get(`${base}/payments`).set('Authorization', auth(role)).expect(403);
+  });
+
   it('registra un solo pago completo por cliente, permite otras cuentas pendientes y bloquea nuevos productos en cuentas pagadas', async () => {
     const first = await request(app.getHttpServer())
       .post(`${base}/table-sessions/${session.id}/orders`)
