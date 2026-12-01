@@ -4,6 +4,7 @@ import { vi } from 'vitest';
 import { DiningTable } from '../../../dining/entities/dining-table.entity.js';
 import { TableSession } from '../../../dining/entities/table-session.entity.js';
 import { TableSessionCustomer } from '../../entities/table-session-customer.entity.js';
+import { Payment } from '../../entities/payment.entity.js';
 import { GetTableSessionHandler } from './get-table-session.handler.js';
 import { GetTableSessionQuery } from './get-table-session.query.js';
 
@@ -11,6 +12,7 @@ describe('GetTableSessionHandler', () => {
   const table = { findOneBy: vi.fn() };
   const session = { findOneBy: vi.fn() };
   const customers = { find: vi.fn() };
+  const payments = { findBy: vi.fn().mockResolvedValue([]) };
   const builder = {
     leftJoinAndSelect: vi.fn(),
     leftJoinAndMapOne: vi.fn(),
@@ -27,6 +29,8 @@ describe('GetTableSessionHandler', () => {
           ? session
           : entity === TableSessionCustomer
             ? customers
+            : entity === Payment
+              ? payments
             : { createQueryBuilder: () => builder },
     ),
   };
@@ -62,6 +66,7 @@ describe('GetTableSessionHandler', () => {
       { id: 'a', sequence: 1, name: null },
       { id: 'b', sequence: 2, name: 'Ana' },
     ]);
+    payments.findBy.mockResolvedValue([]);
     builder.getMany.mockResolvedValue([
       {
         customerId: 'a',

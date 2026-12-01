@@ -41,6 +41,9 @@
           </button>
         </div>
       } @else {
+        @if (hasPaidCustomers()) {
+          <p class="text-xs text-base-content/60">Las cuentas pagadas no admiten nuevos productos. Puedes crear una cuenta nueva.</p>
+        }
         <app-select
           label="Cliente"
           inputId="pedido-cliente"

@@ -31,7 +31,10 @@ function fixture(statuses: OrderItemStatus[] = [OrderItemStatus.PENDING]) {
     andWhere: vi.fn().mockReturnThis(),
     getMany: vi.fn().mockResolvedValue(items),
   };
-  const repository = { createQueryBuilder: vi.fn(() => query) };
+  const repository = {
+    createQueryBuilder: vi.fn(() => query),
+    findBy: vi.fn().mockImplementation(async () => items),
+  };
   const original = base.manager.getRepository.getMockImplementation()!;
   base.manager.getRepository.mockImplementation((entity) =>
     entity === OrderItem ? repository : original(entity),

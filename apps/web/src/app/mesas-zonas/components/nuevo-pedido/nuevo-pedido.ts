@@ -65,10 +65,15 @@ export class NuevoPedido implements OnInit {
     (this.snapshot()?.products ?? []).filter((product) => product.tipo === this.category()),
   );
   protected readonly customerOptions = computed(() =>
-    (this.detalle.data()?.session?.customers ?? []).map((customer) => ({
-      value: customer.id,
-      label: `Cliente #${customer.sequence}${customer.name ? ` · ${customer.name}` : ''}`,
-    })),
+    (this.detalle.data()?.session?.customers ?? [])
+      .filter((customer) => customer.paymentStatus !== 'PAID')
+      .map((customer) => ({
+        value: customer.id,
+        label: `Cliente #${customer.sequence}${customer.name ? ` · ${customer.name}` : ''}`,
+      })),
+  );
+  protected readonly hasPaidCustomers = computed(() =>
+    (this.detalle.data()?.session?.customers ?? []).some((customer) => customer.paymentStatus === 'PAID'),
   );
   protected readonly extraOptions = computed(() => this.optionList('EXTRA'));
   protected readonly drinkOptions = computed(() => this.optionList('BEBIDA_MENU'));

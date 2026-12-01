@@ -11,7 +11,12 @@ import { AdvanceOrderItemHandler } from './advance-order-item.handler.js';
 function fixture(status: OrderItemStatus) {
   const base = commandFixture();
   const item = { id: 'item', orderId: 'order', status, deliveredAt: null };
-  const itemRepo = { findOne: vi.fn().mockResolvedValue(item) };
+  const itemRepo = {
+    findOne: vi.fn().mockResolvedValue(item),
+    findBy: vi.fn().mockImplementation(async () => [{
+      orderId: 'order', status: item.status, unitPrice: '0.00',
+    }]),
+  };
   const getRepository = base.manager.getRepository.getMockImplementation()!;
   base.manager.getRepository.mockImplementation((entity) =>
     entity === OrderItem ? itemRepo : getRepository(entity),

@@ -7,6 +7,7 @@ import { Product } from '../../../products/entities/product.entity.js';
 import { ProductType } from '../../../products/enums/product-type.enum.js';
 import { CatalogSnapshot } from '../../entities/catalog-snapshot.entity.js';
 import { TableSessionCustomer } from '../../entities/table-session-customer.entity.js';
+import { Payment } from '../../entities/payment.entity.js';
 import { OrderItem } from '../../entities/order-item.entity.js';
 import { CreateTableOrderCommand } from './create-table-order.command.js';
 import { CreateTableOrderHandler } from './create-table-order.handler.js';
@@ -17,12 +18,13 @@ function fixture() {
   const snapshot = { findOneBy: vi.fn().mockResolvedValue({ products: [product] }) };
   const session = { findOne: vi.fn().mockResolvedValue({ id: 's' }) };
   const customer = { findOneBy: vi.fn().mockResolvedValue(null) };
+  const payment = { findOneBy: vi.fn().mockResolvedValue(null) };
   const builder = { where: vi.fn().mockReturnThis(), orderBy: vi.fn().mockReturnThis(), setLock: vi.fn().mockReturnThis(), getMany: vi.fn().mockResolvedValue([product]) };
-  const manager = { save: vi.fn(), getRepository: vi.fn((entity) => entity === DiningTable ? table : entity === CatalogSnapshot ? snapshot : entity === Product ? { createQueryBuilder: () => builder } : entity === TableSession ? session : entity === TableSessionCustomer ? customer : null) };
+  const manager = { save: vi.fn(), getRepository: vi.fn((entity) => entity === DiningTable ? table : entity === CatalogSnapshot ? snapshot : entity === Product ? { createQueryBuilder: () => builder } : entity === TableSession ? session : entity === TableSessionCustomer ? customer : entity === Payment ? payment : null) };
   const db = { transaction: (fn: (m: typeof manager) => unknown) => fn(manager) } as unknown as DataSource;
   const handler = new CreateTableOrderHandler(db);
   const command = new CreateTableOrderCommand('t', { snapshotId: 'snapshot', customerId: 'otro', items: [{ productId: 'p', quantity: 1 }] });
-  return { handler, command, table, snapshot, customer, builder, manager };
+  return { handler, command, table, snapshot, customer, payment, builder, manager };
 }
 
 describe('CreateTableOrderHandler', () => {

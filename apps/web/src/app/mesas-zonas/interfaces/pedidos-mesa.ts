@@ -4,6 +4,8 @@ import type {
   CancelOrderItemsInputDto,
   CancelOrderItemsResponseDto,
   CreateOrderLineDto,
+  CreateCustomerPaymentDto,
+  CustomerPaymentResponseDto,
   CreateTableOrderDto,
   CreateTableOrderResponseDto,
   CreatedCustomerDto,
@@ -28,6 +30,8 @@ export type UnidadPedido = Omit<OrderItemResponseDto, 'deliveredAt' | 'cancelled
 
 export type DatosAnulacion = CancelOrderItemsInputDto;
 export type ResultadoAnulacion = CancelOrderItemsResponseDto;
+export type DatosPagoCliente = CreateCustomerPaymentDto;
+export type ResultadoPagoCliente = CustomerPaymentResponseDto;
 
 export type PedidoMesa = Omit<OrderResponseDto, 'createdAt' | 'items'> & {
   createdAt: string;

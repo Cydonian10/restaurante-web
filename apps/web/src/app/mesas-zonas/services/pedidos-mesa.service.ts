@@ -6,10 +6,12 @@ import { environment } from '../../../environments/environment';
 import {
   DatosNuevoPedido,
   DatosAnulacion,
+  DatosPagoCliente,
   DetalleAtencionMesa,
   InstantaneaCatalogo,
   PedidoCreado,
   ResultadoAnulacion,
+  ResultadoPagoCliente,
   UnidadPedido,
 } from '../interfaces/pedidos-mesa';
 
@@ -63,6 +65,21 @@ export class PedidosMesaService {
         lastValueFrom(
           this.http.post<ResultadoAnulacion>(`${this.api}/orders/${orderId}/cancellations`, data),
         ),
+    });
+  }
+
+  pagarCuenta() {
+    return mutationOptions({
+      mutationFn: ({ sessionId, customerId, data }: {
+        sessionId: string;
+        customerId: string;
+        data: DatosPagoCliente;
+      }) => lastValueFrom(
+        this.http.post<ResultadoPagoCliente>(
+          `${this.api}/table-sessions/${sessionId}/customers/${customerId}/payment`,
+          data,
+        ),
+      ),
     });
   }
 }

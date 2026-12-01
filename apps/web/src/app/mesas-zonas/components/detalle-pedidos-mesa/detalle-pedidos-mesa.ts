@@ -1,10 +1,10 @@
-import { ChangeDetectionStrategy, Component, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
 import { HttpErrorResponse } from '@angular/common/http';
 import { injectMutation, injectQuery, QueryClient } from '@tanstack/angular-query';
 import { Button } from '@shared/components/button/button';
 import { Modal } from '@shared/components/modal/modal';
 import { AuthService } from '../../../auth/services/auth.service';
-import { DetalleAtencionMesa, EstadoUnidadPedido, UnidadPedido } from '../../interfaces/pedidos-mesa';
+import { ClienteAtencion, DetalleAtencionMesa, EstadoUnidadPedido, UnidadPedido } from '../../interfaces/pedidos-mesa';
 import { PedidosMesaService } from '../../services/pedidos-mesa.service';
 
 interface GrupoUnidad {
@@ -29,6 +29,7 @@ export class DetallePedidosMesa {
   private readonly client = inject(QueryClient);
   private readonly entregarMutation = injectMutation(() => this.service.entregarUnidad());
   private readonly anularMutation = injectMutation(() => this.service.anularUnidades());
+  private readonly pagarMutation = injectMutation(() => this.service.pagarCuenta());
   protected readonly query = injectQuery(() => this.service.detalle(this.mesaId()));
   protected readonly entregando = signal<ReadonlySet<string>>(new Set());
   protected readonly errorEntrega = signal('');
@@ -39,6 +40,12 @@ export class DetallePedidosMesa {
   protected readonly anulando = signal(false);
   protected readonly mensajeAnulacion = signal('');
   protected readonly errorAnulacion = signal('');
+  protected readonly pagoCliente = signal<string | null>(null);
+  protected readonly clienteSeleccionadoPago = computed(() => this.clienteEnPago());
+  protected readonly metodoPago = signal<'CASH' | 'YAPE'>('CASH');
+  protected readonly pagando = signal(false);
+  protected readonly errorPago = signal('');
+  protected readonly mensajePago = signal('');
   protected readonly estados: Record<EstadoUnidadPedido, string> = {
     PENDING: 'Pendiente',
     IN_PREPARATION: 'En preparación',
@@ -85,7 +92,7 @@ export class DetallePedidosMesa {
                     item.id === id ? { ...item, ...unidad } : item,
                   ),
                 })),
-              })),
+              })).map((cliente) => this.actualizarResumenCuenta(cliente)),
             },
           };
         },
@@ -93,6 +100,8 @@ export class DetallePedidosMesa {
       if (this.mesaId() === mesaId) {
         const resultado = await this.query.refetch();
         if (resultado.isError) this.errorEntrega.set('Entrega registrada. No se pudo actualizar el detalle.');
+        if (resultado.data?.session === null)
+          await this.client.invalidateQueries({ queryKey: ['mesas-zonas'] });
       }
     } catch (error) {
       const mensaje = error instanceof HttpErrorResponse && error.status === 409
@@ -166,6 +175,8 @@ export class DetallePedidosMesa {
         this.mensajeAnulacion.set(`${resultado.cancelledItemIds.length} unidad(es) anulada(s).${rechazadas.length ? ` No se pudieron anular: ${rechazadas.join('; ')}.` : ''}`);
         const actualizacion = await this.query.refetch();
         if (actualizacion.isError) this.errorAnulacion.set('Anulación registrada. No se pudo actualizar el detalle.');
+        if (actualizacion.data?.session === null)
+          await this.client.invalidateQueries({ queryKey: ['mesas-zonas'] });
       }
     } catch (error) {
       if (this.mesaId() === mesaId) {
@@ -196,13 +207,77 @@ export class DetallePedidosMesa {
             ? { ...item, status: 'CANCELLED' as const, cancellationReason: reason }
             : { ...item, status: estadosActuales.get(item.id) ?? item.status },
         ) }));
-        const cents = orders.flatMap((pedido) => pedido.items).filter((item) => item.status !== 'CANCELLED')
-          .reduce((total, item) => {
-            const [entero, decimal = ''] = item.unitPrice.split('.');
-            return total + BigInt(entero) * 100n + BigInt(decimal.padEnd(2, '0'));
-          }, 0n);
-        return { ...cliente, orders, total: `${cents / 100n}.${(cents % 100n).toString().padStart(2, '0')}` };
+        return this.actualizarResumenCuenta({ ...cliente, orders });
       }) } };
     });
+  }
+
+  protected abrirPago(clienteId: string): void {
+    if (!this.puedeGestionar() || this.pagando()) return;
+    this.errorPago.set('');
+    this.mensajePago.set('');
+    this.metodoPago.set('CASH');
+    this.pagoCliente.set(clienteId);
+  }
+
+  protected clienteEnPago(): ClienteAtencion | null {
+    const id = this.pagoCliente();
+    return this.query.data()?.session?.customers.find((cliente) => cliente.id === id) ?? null;
+  }
+
+  protected async confirmarPago(): Promise<void> {
+    const cliente = this.clienteEnPago();
+    const session = this.query.data()?.session;
+    if (!this.puedeGestionar() || !cliente || !session || this.pagando()) return;
+    const mesaId = this.mesaId();
+    this.pagando.set(true);
+    this.errorPago.set('');
+    this.mensajePago.set('');
+    try {
+      const resultado = await this.pagarMutation.mutateAsync({
+        sessionId: session.id,
+        customerId: cliente.id,
+        data: { method: this.metodoPago() },
+      });
+      this.pagoCliente.set(null);
+      this.mensajePago.set(resultado.resolvedWithoutPayment
+        ? `${cliente.displayName} quedó resuelto sin pago.`
+        : `Pago de S/ ${resultado.amount} registrado para ${cliente.displayName}.`);
+      await this.client.invalidateQueries({ queryKey: ['mesas-zonas'] });
+      if (this.mesaId() === mesaId) {
+        const actualizacion = await this.query.refetch();
+        if (actualizacion.isError)
+          this.errorPago.set('Pago registrado. No se pudo actualizar el detalle.');
+        else if (actualizacion.data?.session === null)
+          this.mensajePago.set('Pago registrado. La atención se cerró y la mesa quedó libre.');
+      }
+    } catch (error) {
+      const mensaje = error instanceof HttpErrorResponse && error.status === 409
+        ? 'La cuenta cambió o todavía tiene productos pendientes.'
+        : 'No se pudo registrar el pago.';
+      if (this.mesaId() === mesaId) {
+        const actualizacion = await this.query.refetch();
+        this.errorPago.set(`${mensaje} ${actualizacion.isError ? 'No se pudo actualizar el detalle.' : 'El detalle se actualizó.'}`);
+      }
+    } finally {
+      this.pagando.set(false);
+    }
+  }
+
+  private actualizarResumenCuenta(cliente: ClienteAtencion): ClienteAtencion {
+    const unidades = cliente.orders.flatMap((pedido) => pedido.items);
+    const sumar = (items: UnidadPedido[]) => items.reduce((total, item) => {
+      const [entero, decimal = ''] = item.unitPrice.split('.');
+      return total + BigInt(entero) * 100n + BigInt(decimal.padEnd(2, '0'));
+    }, 0n);
+    const total = sumar(unidades.filter((item) => item.status !== 'CANCELLED'));
+    const payable = sumar(unidades.filter((item) => item.status === 'DELIVERED'));
+    const resuelto = unidades.every((item) => item.status === 'DELIVERED' || item.status === 'CANCELLED');
+    return {
+      ...cliente,
+      total: `${total / 100n}.${(total % 100n).toString().padStart(2, '0')}`,
+      payableAmount: `${payable / 100n}.${(payable % 100n).toString().padStart(2, '0')}`,
+      paymentStatus: cliente.payment ? 'PAID' : !resuelto ? 'PENDING' : payable === 0n ? 'ZERO' : 'READY',
+    };
   }
 }

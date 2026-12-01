@@ -4,6 +4,9 @@ import { TableSessionCustomer } from '../src/orders/entities/table-session-custo
 import { Product } from '../src/products/entities/product.entity.js';
 import { ProductType } from '../src/products/enums/product-type.enum.js';
 import { TableSession } from '../src/dining/entities/table-session.entity.js';
+import { Order } from '../src/orders/entities/order.entity.js';
+import { OrderItem } from '../src/orders/entities/order-item.entity.js';
+import { Payment } from '../src/orders/entities/payment.entity.js';
 
 export function commandFixture() {
   const products = new Map([
@@ -33,8 +36,23 @@ export function commandFixture() {
   const session = { id: 'session', closedAt: null as Date | null };
   const sessionRepo = {
     findOne: vi.fn().mockImplementation(async () => session),
+    findOneBy: vi.fn().mockImplementation(async () => session),
   };
-  const customerRepo = { findOne: vi.fn().mockResolvedValue(null) };
+  const customerRepo = {
+    findOne: vi.fn().mockResolvedValue(null),
+    findBy: vi.fn().mockResolvedValue([{ id: 'customer' }]),
+  };
+  const orderRepo = {
+    findBy: vi.fn().mockResolvedValue([
+      { id: 'order', tableSessionId: 'session', customerId: 'customer' },
+    ]),
+  };
+  const orderItemRepo = {
+    findBy: vi.fn().mockResolvedValue([
+      { orderId: 'order', status: 'PENDING', unitPrice: '0.00' },
+    ]),
+  };
+  const paymentRepo = { findOneBy: vi.fn().mockResolvedValue(null), findBy: vi.fn().mockResolvedValue([]) };
   const productRepo = {
     findOne: vi
       .fn()
@@ -49,7 +67,13 @@ export function commandFixture() {
           ? productRepo
           : entity === TableSessionCustomer
             ? customerRepo
-            : undefined,
+            : entity === Order
+              ? orderRepo
+              : entity === OrderItem
+                ? orderItemRepo
+                : entity === Payment
+                  ? paymentRepo
+                  : undefined,
     ),
     findOneBy: vi
       .fn()
@@ -67,6 +91,9 @@ export function commandFixture() {
     sessionRepo,
     productRepo,
     customerRepo,
+    orderRepo,
+    orderItemRepo,
+    paymentRepo,
     products,
   };
 }
