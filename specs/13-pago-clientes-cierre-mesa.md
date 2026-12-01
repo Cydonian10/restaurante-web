@@ -1,7 +1,7 @@
 # SPEC 08 — Pago por cliente y cierre de mesa
 
 > **Estado:** Implementado
-> **Dependencias:** `specs/07-entrega-anulacion-pedidos.md`, `specs/mesas-zonas/05-pedidos-por-cliente.md`, `specs/database/04-cuentas-pagos-tickets.md`
+> **Dependencias:** `specs/12-entrega-anulacion-pedidos.md`, `specs/10-pedidos-por-cliente.md`, `specs/08-cuentas-pagos-tickets.md`
 > **Fecha:** 2026-11-30
 > **Objetivo:** Registrar el pago completo de cada cliente y cerrar automáticamente la atención cuando todas sus cuentas estén resueltas.
 
@@ -28,7 +28,7 @@ La entidad existente `TableSessionCustomer` representa una cuenta individual den
 
 Una cuenta está pagada si tiene su registro `Payment`; una cuenta de total cero está resuelta sin registro de pago cuando todas sus unidades están entregadas o anuladas. El total se calcula usando `unitPrice` persistido de sus unidades `DELIVERED`, con aritmética decimal exacta. Un cliente pagado no admite nuevos pedidos ni unidades. Una cuenta sin pago puede seguir recibiendo productos mientras la atención permanezca abierta.
 
-`TableSession.closedAt` representa el cierre. Pago, creación de pedidos, cambios de unidades y evaluación del cierre se coordinan transaccionalmente sobre la atención abierta. El último evento que resuelve una atención —pago, entrega gratuita o anulación— guarda `closedAt` en la misma transacción. La disponibilidad de la mesa se deriva de la ausencia de atención abierta. Esta regla reemplaza la cuenta única por atención prevista en `specs/database/04-cuentas-pagos-tickets.md`.
+`TableSession.closedAt` representa el cierre. Pago, creación de pedidos, cambios de unidades y evaluación del cierre se coordinan transaccionalmente sobre la atención abierta. El último evento que resuelve una atención —pago, entrega gratuita o anulación— guarda `closedAt` en la misma transacción. La disponibilidad de la mesa se deriva de la ausencia de atención abierta. Esta regla reemplaza la cuenta única por atención prevista en `specs/08-cuentas-pagos-tickets.md`.
 
 ## Plan de implementación
 

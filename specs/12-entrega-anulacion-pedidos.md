@@ -1,7 +1,7 @@
 # SPEC 07 — Entrega y anulación de pedidos
 
 > **Estado:** Implementado
-> **Dependencias:** `specs/mesas-zonas/05-pedidos-por-cliente.md`, `specs/cocina/06-tablero-de-cocina-en-tiempo-real.md`
+> **Dependencias:** `specs/10-pedidos-por-cliente.md`, `specs/11-tablero-de-cocina-en-tiempo-real.md`
 > **Fecha:** 2026-11-30
 > **Objetivo:** Permitir que ADMIN y MOZO registren entregas y anulen unidades pendientes desde Mesas y zonas, manteniendo informado al tablero de cocina.
 
@@ -18,7 +18,7 @@
 **Fuera de alcance:**
 
 - Anular unidades en preparación, listas o entregadas; devoluciones y correcciones posteriores.
-- Cobros, cuentas pagadas y cierre automático de la atención, definidos en `specs/08-pago-clientes-cierre-mesa.md`.
+- Cobros, cuentas pagadas y cierre automático de la atención, definidos en `specs/13-pago-clientes-cierre-mesa.md`.
 
 ## Modelo de datos
 
