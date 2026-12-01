@@ -5,9 +5,16 @@ import type {
   CreateOrderLineDto as CreateOrderLineContract,
   CreateOrderSelectionDto as CreateOrderSelectionContract,
   CreateTableOrderDto as CreateTableOrderContract,
+  CreateCustomerPaymentDto as CreateCustomerPaymentContract,
   OrderItemsInputDto as OrderItemsContract,
 } from '@restaurante/contracts';
 import { OrderItemStatus } from '../enums/order-item-status.enum.js';
+import { PaymentMethod } from '../enums/payment-method.enum.js';
+
+export const createCustomerPaymentSchema: z.ZodType<CreateCustomerPaymentContract> = z
+  .object({ method: z.enum([PaymentMethod.CASH, PaymentMethod.YAPE]) })
+  .strict();
+export type CreateCustomerPaymentDto = CreateCustomerPaymentContract;
 
 export const cancelOrderItemsSchema: z.ZodType<CancelOrderItemsContract> = z
   .object({

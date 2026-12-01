@@ -93,7 +93,31 @@ export interface TableSessionCustomerResponseDto {
   name: string | null;
   displayName: string;
   total: string;
+  payableAmount: string;
+  paymentStatus: "PENDING" | "READY" | "ZERO" | "PAID";
+  payment: CustomerPaymentRecordDto | null;
   orders: OrderResponseDto[];
+}
+
+export type PaymentMethod = "CASH" | "YAPE";
+
+export interface CustomerPaymentRecordDto {
+  id: string;
+  amount: string;
+  method: PaymentMethod;
+  paidAt: Date | string;
+}
+
+export interface CreateCustomerPaymentDto {
+  method: PaymentMethod;
+}
+
+export interface CustomerPaymentResponseDto {
+  customerId: string;
+  amount: string;
+  method: PaymentMethod | null;
+  paidAt: Date | string | null;
+  resolvedWithoutPayment: boolean;
 }
 
 export interface OpenTableSessionResponseDto {

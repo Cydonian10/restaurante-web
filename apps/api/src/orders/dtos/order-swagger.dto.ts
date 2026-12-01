@@ -1,5 +1,8 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import type {
+  CreateCustomerPaymentDto as CreateCustomerPaymentContract,
+  CustomerPaymentRecordDto as CustomerPaymentRecordContract,
+  CustomerPaymentResponseDto as CustomerPaymentResponseContract,
   AdvanceOrderItemInputDto as AdvanceOrderItemContract,
   AdvanceOrderItemStatus as AdvanceOrderItemStatusContract,
   CancelOrderItemsInputDto as CancelOrderItemsInputContract,
@@ -23,6 +26,7 @@ import type {
   ProductType as ProductTypeContract,
 } from '@restaurante/contracts';
 import { OrderItemStatus } from '../enums/order-item-status.enum.js';
+import { PaymentMethod } from '../enums/payment-method.enum.js';
 
 export class CancelOrderItemsInputDto implements CancelOrderItemsInputContract {
   @ApiProperty({ description: 'Motivo obligatorio de la anulación.' })
@@ -134,7 +138,30 @@ export class TableSessionCustomerResponseDto implements TableSessionCustomerCont
     description: 'Total provisional de unidades no canceladas.',
   })
   total: string;
+  @ApiProperty({ example: '35.00', description: 'Total de unidades entregadas.' })
+  payableAmount: string;
+  @ApiProperty({ enum: ['PENDING', 'READY', 'ZERO', 'PAID'] })
+  paymentStatus: 'PENDING' | 'READY' | 'ZERO' | 'PAID';
+  @ApiProperty({ type: () => CustomerPaymentRecordDto, nullable: true })
+  payment: CustomerPaymentRecordDto | null;
   @ApiProperty({ type: [OrderResponseDto] }) orders: OrderResponseDto[];
+}
+export class CustomerPaymentRecordDto implements CustomerPaymentRecordContract {
+  @ApiProperty({ format: 'uuid' }) id: string;
+  @ApiProperty({ example: '35.00' }) amount: string;
+  @ApiProperty({ enum: PaymentMethod }) method: PaymentMethod;
+  @ApiProperty({ type: String, format: 'date-time' }) paidAt: Date;
+}
+export class CreateCustomerPaymentInputDto implements CreateCustomerPaymentContract {
+  @ApiProperty({ enum: PaymentMethod }) method: PaymentMethod;
+}
+export class CustomerPaymentResponseDto implements CustomerPaymentResponseContract {
+  @ApiProperty({ format: 'uuid' }) customerId: string;
+  @ApiProperty({ example: '35.00' }) amount: string;
+  @ApiProperty({ enum: PaymentMethod, nullable: true }) method: PaymentMethod | null;
+  @ApiProperty({ type: String, format: 'date-time', nullable: true })
+  paidAt: Date | null;
+  @ApiProperty() resolvedWithoutPayment: boolean;
 }
 export class OpenTableSessionResponseDto implements OpenTableSessionContract {
   @ApiProperty({ format: 'uuid' }) id: string;

@@ -9,6 +9,7 @@ import { ListOrdersHandler } from './queries/list-orders/list-orders.handler.js'
 import { OrdersController } from './controllers/orders.controller.js';
 import { TableSessionOrdersController } from './controllers/table-session-orders.controller.js';
 import { TableSessionController } from './controllers/table-session.controller.js';
+import { TableSessionPaymentsController } from './controllers/table-session-payments.controller.js';
 import { GetTableSessionHandler } from './queries/get-table-session/get-table-session.handler.js';
 import { OrdersReadGuard } from './guards/orders-read.guard.js';
 import { OrdersGuard } from './guards/orders.guard.js';
@@ -17,6 +18,7 @@ import { KitchenGuard } from './guards/kitchen.guard.js';
 import { ListKitchenItemsHandler } from './queries/list-kitchen-items/list-kitchen-items.handler.js';
 import { AdvanceOrderItemHandler } from './commands/advance-order-item/advance-order-item.handler.js';
 import { CancelOrderItemsHandler } from './commands/cancel-order-items/cancel-order-items.handler.js';
+import { PayCustomerAccountHandler } from './commands/pay-customer-account/pay-customer-account.handler.js';
 import { AuthModule } from '../auth/auth.module.js';
 import { KitchenGateway } from './realtime/kitchen.gateway.js';
 import { KitchenEvents } from './realtime/kitchen-events.service.js';
@@ -27,6 +29,7 @@ import { KitchenEvents } from './realtime/kitchen-events.service.js';
     OrdersController,
     TableSessionOrdersController,
     TableSessionController,
+    TableSessionPaymentsController,
     CatalogSnapshotController,
     KitchenController,
   ],
@@ -44,6 +47,7 @@ import { KitchenEvents } from './realtime/kitchen-events.service.js';
     ListKitchenItemsHandler,
     AdvanceOrderItemHandler,
     CancelOrderItemsHandler,
+    PayCustomerAccountHandler,
     KitchenGateway,
     KitchenEvents,
   ],

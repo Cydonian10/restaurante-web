@@ -71,4 +71,5 @@ export class TableSessionOrdersController {
   list(@Param('id', ParseUUIDPipe) id: string) {
     return this.queries.execute(new ListOrdersQuery(id));
   }
+
 }
