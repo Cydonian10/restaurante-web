@@ -246,6 +246,7 @@ export class DetallePedidosMesa {
         ? `${cliente.displayName} quedó resuelto sin pago.`
         : `Pago de S/ ${resultado.amount} registrado para ${cliente.displayName}.`);
       if (resultado.paymentId) this.ticketPagoId.set(resultado.paymentId);
+      void this.client.invalidateQueries({ queryKey: ['historial-pagos'] });
       await this.client.invalidateQueries({ queryKey: ['mesas-zonas'] });
       if (this.mesaId() === mesaId) {
         const actualizacion = await this.query.refetch();

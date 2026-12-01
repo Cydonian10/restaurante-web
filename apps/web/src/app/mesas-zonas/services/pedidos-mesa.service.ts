@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { mutationOptions, queryOptions } from '@tanstack/angular-query';
 import { lastValueFrom } from 'rxjs';
 import { environment } from '../../../environments/environment';
+import type { PaymentHistoryItemDto } from '@restaurante/contracts';
 import {
   DatosNuevoPedido,
   DatosAnulacion,
@@ -85,5 +86,12 @@ export class PedidosMesaService {
 
   obtenerTicket(paymentId: string) {
     return this.http.get(`${this.api}/payments/${paymentId}/ticket`, { responseType: 'blob' });
+  }
+
+  historialPagos() {
+    return queryOptions({
+      queryKey: ['historial-pagos'] as const,
+      queryFn: () => lastValueFrom(this.http.get<PaymentHistoryItemDto[]>(`${this.api}/payments`)),
+    });
   }
 }

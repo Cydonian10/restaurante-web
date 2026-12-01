@@ -10,7 +10,7 @@ import { PedidosMesaService } from '../../services/pedidos-mesa.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-modal title="Ticket de pago" (closed)="closed.emit()">
-      <p class="mb-3 text-sm" role="status">Pago registrado correctamente.</p>
+      @if (pagoReciente()) { <p class="mb-3 text-sm" role="status">Pago registrado correctamente.</p> }
       @if (loading()) {
         <p role="status">Cargando ticket…</p>
       } @else if (error()) {
@@ -28,6 +28,7 @@ import { PedidosMesaService } from '../../services/pedidos-mesa.service';
 })
 export class VistaTicket {
   readonly paymentId = input.required<string>();
+  readonly pagoReciente = input(false);
   readonly closed = output<void>();
   private readonly service = inject(PedidosMesaService);
   private readonly sanitizer = inject(DomSanitizer);

@@ -11,7 +11,11 @@
       <button appButton type="button" (click)="openForm('crear-zona')">
         <svg lucidePlus class="size-4" aria-hidden="true"></svg> Nueva zona
       </button>
+      <button appButton type="button" variant="soft" (click)="historyOpen.set(true)">Historial de pagos</button>
     </div>
+  }
+  @if (isAdmin() && historyOpen()) {
+    <app-historial-pagos (closed)="historyOpen.set(false)" />
   }
   @if (formMode(); as mode) {
     <app-modal

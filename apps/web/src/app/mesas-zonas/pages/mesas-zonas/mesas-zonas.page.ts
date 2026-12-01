@@ -22,11 +22,13 @@ import { Button } from '@shared/components/button/button';
 import { Card } from '@shared/components/card/card';
 import { SectionHeader } from '@shared/components/section-header/section-header';
 import { MesasZonasService } from '../../services/mesas-zonas.service';
+import { HistorialPagos } from '../../components/historial-pagos/historial-pagos';
 
 @Component({
   selector: 'app-mesas-zonas-page',
   imports: [
     DetallePedidosMesa,
+    HistorialPagos,
     NuevoPedido,
     Modal,
     Button,
@@ -56,6 +58,7 @@ export class MesasZonasPage {
     ['ADMIN', 'MOZO'].includes(this.auth.user()?.role ?? ''),
   );
   protected readonly orderOpen = signal(false);
+  protected readonly historyOpen = signal(false);
   protected readonly formMode = signal<
     'crear-zona' | 'editar-zona' | 'crear-mesa' | 'editar-mesa' | null
   >(null);

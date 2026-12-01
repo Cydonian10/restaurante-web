@@ -144,7 +144,7 @@
     </div>
   }
   @if (ticketPagoId(); as paymentId) {
-    <app-vista-ticket [paymentId]="paymentId" (closed)="ticketPagoId.set(null)" />
+    <app-vista-ticket [paymentId]="paymentId" [pagoReciente]="true" (closed)="ticketPagoId.set(null)" />
   }
   @if (clienteSeleccionadoPago(); as cliente) {
     <app-modal title="Confirmar pago" [busy]="pagando()" (closed)="pagoCliente.set(null)">
