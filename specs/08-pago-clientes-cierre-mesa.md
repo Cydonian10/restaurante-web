@@ -1,6 +1,6 @@
 # SPEC 08 — Pago por cliente y cierre de mesa
 
-> **Estado:** Borrador
+> **Estado:** Aprobado
 > **Dependencias:** `specs/07-entrega-anulacion-pedidos.md`, `specs/mesas-zonas/05-pedidos-por-cliente.md`, `specs/database/04-cuentas-pagos-tickets.md`
 > **Fecha:** 2026-11-30
 > **Objetivo:** Registrar el pago completo de cada cliente y cerrar automáticamente la atención cuando todas sus cuentas estén resueltas.
