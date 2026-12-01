@@ -77,6 +77,7 @@ export class PayCustomerAccountHandler implements ICommandHandler<PayCustomerAcc
         await closeSessionIfResolved(manager, sessionId);
         return {
           customerId,
+          paymentId: null,
           amount,
           method: null,
           paidAt: null,
@@ -94,6 +95,7 @@ export class PayCustomerAccountHandler implements ICommandHandler<PayCustomerAcc
       await closeSessionIfResolved(manager, sessionId);
       return {
         customerId,
+        paymentId: payment.id,
         amount: payment.amount,
         method: payment.method,
         paidAt: payment.paidAt,

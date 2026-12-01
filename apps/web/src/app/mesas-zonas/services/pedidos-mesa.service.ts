@@ -82,4 +82,8 @@ export class PedidosMesaService {
       ),
     });
   }
+
+  obtenerTicket(paymentId: string) {
+    return this.http.get(`${this.api}/payments/${paymentId}/ticket`, { responseType: 'blob' });
+  }
 }

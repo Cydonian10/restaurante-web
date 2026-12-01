@@ -119,6 +119,7 @@ export interface CreateCustomerPaymentDto {
 
 export interface CustomerPaymentResponseDto {
   customerId: string;
+  paymentId: string | null;
   amount: string;
   method: PaymentMethod | null;
   paidAt: Date | string | null;

@@ -45,7 +45,11 @@ function fixture(statuses: OrderItemStatus[], prices: string[], existingPayment 
   const manager = {
     getRepository: vi.fn((entity) => repositories.get(entity)),
     save: vi.fn(async (entity, value) => {
-      if (entity === Payment) payments.push({ id: 'payment-new', ...value });
+      if (entity === Payment) {
+        const saved = { id: 'payment-new', ...value };
+        payments.push(saved);
+        return saved;
+      }
       if (entity === TableSession) Object.assign(session, value);
       return value;
     }),
@@ -66,6 +70,7 @@ describe('PayCustomerAccountHandler', () => {
 
     await expect(f.handler.execute(f.command())).resolves.toMatchObject({
       customerId: 'customer',
+      paymentId: 'payment-new',
       amount: '13.00',
       method: PaymentMethod.YAPE,
       resolvedWithoutPayment: false,
@@ -108,6 +113,7 @@ describe('PayCustomerAccountHandler', () => {
     const f = fixture([OrderItemStatus.CANCELLED], ['5.00']);
     await expect(f.handler.execute(f.command())).resolves.toMatchObject({
       amount: '0.00',
+      paymentId: null,
       method: null,
       resolvedWithoutPayment: true,
     });

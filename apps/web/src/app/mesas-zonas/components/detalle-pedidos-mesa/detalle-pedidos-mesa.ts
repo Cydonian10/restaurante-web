@@ -6,6 +6,7 @@ import { Modal } from '@shared/components/modal/modal';
 import { AuthService } from '../../../auth/services/auth.service';
 import { ClienteAtencion, DetalleAtencionMesa, EstadoUnidadPedido, UnidadPedido } from '../../interfaces/pedidos-mesa';
 import { PedidosMesaService } from '../../services/pedidos-mesa.service';
+import { VistaTicket } from '../vista-ticket/vista-ticket';
 
 interface GrupoUnidad {
   key: string;
@@ -18,7 +19,7 @@ interface GrupoUnidad {
 
 @Component({
   selector: 'app-detalle-pedidos-mesa',
-  imports: [Button, Modal],
+  imports: [Button, Modal, VistaTicket],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './detalle-pedidos-mesa.html',
 })
@@ -46,6 +47,7 @@ export class DetallePedidosMesa {
   protected readonly pagando = signal(false);
   protected readonly errorPago = signal('');
   protected readonly mensajePago = signal('');
+  protected readonly ticketPagoId = signal<string | null>(null);
   protected readonly estados: Record<EstadoUnidadPedido, string> = {
     PENDING: 'Pendiente',
     IN_PREPARATION: 'En preparación',
@@ -243,6 +245,7 @@ export class DetallePedidosMesa {
       this.mensajePago.set(resultado.resolvedWithoutPayment
         ? `${cliente.displayName} quedó resuelto sin pago.`
         : `Pago de S/ ${resultado.amount} registrado para ${cliente.displayName}.`);
+      if (resultado.paymentId) this.ticketPagoId.set(resultado.paymentId);
       await this.client.invalidateQueries({ queryKey: ['mesas-zonas'] });
       if (this.mesaId() === mesaId) {
         const actualizacion = await this.query.refetch();

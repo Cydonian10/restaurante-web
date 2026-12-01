@@ -143,6 +143,9 @@
       }
     </div>
   }
+  @if (ticketPagoId(); as paymentId) {
+    <app-vista-ticket [paymentId]="paymentId" (closed)="ticketPagoId.set(null)" />
+  }
   @if (clienteSeleccionadoPago(); as cliente) {
     <app-modal title="Confirmar pago" [busy]="pagando()" (closed)="pagoCliente.set(null)">
       <form class="space-y-4" (submit)="$event.preventDefault(); confirmarPago()">

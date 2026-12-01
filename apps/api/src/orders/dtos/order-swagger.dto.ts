@@ -156,6 +156,7 @@ export class CreateCustomerPaymentInputDto implements CreateCustomerPaymentContr
   @ApiProperty({ enum: PaymentMethod }) method: PaymentMethod;
 }
 export class CustomerPaymentResponseDto implements CustomerPaymentResponseContract {
+  @ApiProperty({ nullable: true }) paymentId: string | null;
   @ApiProperty({ format: 'uuid' }) customerId: string;
   @ApiProperty({ example: '35.00' }) amount: string;
   @ApiProperty({ enum: PaymentMethod, nullable: true }) method: PaymentMethod | null;
