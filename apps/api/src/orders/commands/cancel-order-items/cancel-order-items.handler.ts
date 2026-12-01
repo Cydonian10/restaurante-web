@@ -12,7 +12,7 @@ import { OrderItem } from '../../entities/order-item.entity.js';
 import { Order } from '../../entities/order.entity.js';
 import { OrderItemStatus } from '../../enums/order-item-status.enum.js';
 import { KitchenEvents } from '../../realtime/kitchen-events.service.js';
-import { lockOpenSession } from '../order-items.js';
+import { closeSessionIfResolved, lockOpenSession } from '../order-items.js';
 import { CancelOrderItemsCommand } from './cancel-order-items.command.js';
 
 @CommandHandler(CancelOrderItemsCommand)
@@ -72,6 +72,8 @@ export class CancelOrderItemsHandler implements ICommandHandler<CancelOrderItems
       const saved = cancelled.length
         ? await manager.save(OrderItem, cancelled)
         : [];
+      if (saved.length)
+        await closeSessionIfResolved(manager, order.tableSessionId);
       return { saved, notCancelled };
     });
     for (const item of result.saved)

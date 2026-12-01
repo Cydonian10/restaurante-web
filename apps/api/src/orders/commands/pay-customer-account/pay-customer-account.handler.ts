@@ -11,7 +11,8 @@ import { OrderItem } from '../../entities/order-item.entity.js';
 import { Payment } from '../../entities/payment.entity.js';
 import { TableSessionCustomer } from '../../entities/table-session-customer.entity.js';
 import { OrderItemStatus } from '../../enums/order-item-status.enum.js';
-import { lockOpenSession } from '../order-items.js';
+import { PaymentMethod } from '../../enums/payment-method.enum.js';
+import { closeSessionIfResolved, lockOpenSession } from '../order-items.js';
 import { PayCustomerAccountCommand } from './pay-customer-account.command.js';
 
 const formatCents = (cents: bigint) =>
@@ -21,7 +22,12 @@ const formatCents = (cents: bigint) =>
 export class PayCustomerAccountHandler implements ICommandHandler<PayCustomerAccountCommand> {
   constructor(private readonly db: DataSource) {}
 
-  async execute({ sessionId, customerId, input, role }: PayCustomerAccountCommand) {
+  async execute({
+    sessionId,
+    customerId,
+    input,
+    role,
+  }: PayCustomerAccountCommand) {
     if (!([UserRole.ADMIN, UserRole.MOZO] as UserRole[]).includes(role))
       throw new ForbiddenException('Rol no autorizado para registrar pagos');
 
@@ -67,7 +73,8 @@ export class PayCustomerAccountHandler implements ICommandHandler<PayCustomerAcc
           return sum + BigInt(whole) * 100n + BigInt(fraction.padEnd(2, '0'));
         }, 0n);
       const amount = formatCents(cents);
-      if (cents === 0n)
+      if (cents === 0n) {
+        await closeSessionIfResolved(manager, sessionId);
         return {
           customerId,
           amount,
@@ -75,14 +82,16 @@ export class PayCustomerAccountHandler implements ICommandHandler<PayCustomerAcc
           paidAt: null,
           resolvedWithoutPayment: true,
         };
+      }
 
       const paidAt = new Date();
       const payment = await manager.save(Payment, {
         tableSessionCustomerId: customerId,
         amount,
-        method: input.method,
+        method: input.method as PaymentMethod,
         paidAt,
       });
+      await closeSessionIfResolved(manager, sessionId);
       return {
         customerId,
         amount: payment.amount,

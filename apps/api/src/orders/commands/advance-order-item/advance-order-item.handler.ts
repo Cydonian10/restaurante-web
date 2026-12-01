@@ -10,7 +10,7 @@ import { UserRole } from '../../../users/enums/user-role.enum.js';
 import { OrderItem } from '../../entities/order-item.entity.js';
 import { Order } from '../../entities/order.entity.js';
 import { OrderItemStatus } from '../../enums/order-item-status.enum.js';
-import { lockOpenSession } from '../order-items.js';
+import { closeSessionIfResolved, lockOpenSession } from '../order-items.js';
 import { AdvanceOrderItemCommand } from './advance-order-item.command.js';
 import { KitchenEvents } from '../../realtime/kitchen-events.service.js';
 
@@ -29,7 +29,9 @@ export class AdvanceOrderItemHandler implements ICommandHandler<AdvanceOrderItem
 
   async execute({ itemId, status, role }: AdvanceOrderItemCommand) {
     if (
-      !([UserRole.ADMIN, UserRole.COCINA, UserRole.MOZO] as UserRole[]).includes(role) ||
+      !(
+        [UserRole.ADMIN, UserRole.COCINA, UserRole.MOZO] as UserRole[]
+      ).includes(role) ||
       (role === UserRole.MOZO && status !== OrderItemStatus.DELIVERED) ||
       (role === UserRole.COCINA && status === OrderItemStatus.DELIVERED)
     ) {
@@ -56,7 +58,9 @@ export class AdvanceOrderItemHandler implements ICommandHandler<AdvanceOrderItem
       item.status = status;
       item.deliveredAt =
         status === OrderItemStatus.DELIVERED ? new Date() : null;
-      return manager.save(OrderItem, item);
+      const saved = await manager.save(OrderItem, item);
+      await closeSessionIfResolved(manager, order.tableSessionId);
+      return saved;
     });
     await this.events?.itemStatusChanged(item.id);
     return item;
