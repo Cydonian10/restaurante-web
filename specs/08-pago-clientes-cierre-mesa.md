@@ -1,6 +1,6 @@
 # SPEC 08 — Pago por cliente y cierre de mesa
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Dependencias:** `specs/07-entrega-anulacion-pedidos.md`, `specs/mesas-zonas/05-pedidos-por-cliente.md`, `specs/database/04-cuentas-pagos-tickets.md`
 > **Fecha:** 2026-11-30
 > **Objetivo:** Registrar el pago completo de cada cliente y cerrar automáticamente la atención cuando todas sus cuentas estén resueltas.
@@ -40,16 +40,16 @@ Una cuenta está pagada si tiene su registro `Payment`; una cuenta de total cero
 
 ## Criterios de aceptación
 
-- [ ] `ADMIN` y `MOZO` pagan una cuenta individual con efectivo o Yape solo cuando sus unidades estén entregadas o anuladas; otros roles no pueden registrar pagos mediante API.
-- [ ] Un cliente puede pagar mientras otros tienen pedidos pendientes. El importe se calcula en el servidor con las unidades entregadas del cliente y excluye las anuladas.
-- [ ] Cada cuenta con importe positivo admite exactamente un pago completo; una solicitud de importe manipulado, pago duplicado o pago con productos pendientes se rechaza sin cambios parciales.
-- [ ] Una cuenta pagada rechaza productos nuevos; se puede crear otro cliente o cuenta mientras la atención siga abierta.
-- [ ] Una cuenta resuelta de S/ 0 no genera pago y no impide cerrar la atención.
-- [ ] La mesa permanece ocupada mientras exista alguna unidad pendiente o alguna cuenta de importe positivo sin pagar.
-- [ ] El último pago, la entrega gratuita final o la anulación final que resuelva toda la atención establece `closedAt` y libera la mesa automáticamente; si todo se anuló no se crea pago.
-- [ ] Las operaciones simultáneas de pago, pedido, entrega y anulación no producen duplicados, pagos incompletos ni cierre con cuentas sin resolver.
-- [ ] El detalle refleja estados de cuenta y errores; tras cerrar se actualiza el plano y los datos históricos permanecen guardados.
-- [ ] Las pruebas pertinentes de autorización, cálculo, cierre y concurrencia, y las compilaciones de API y web, pasan.
+- [x] `ADMIN` y `MOZO` pagan una cuenta individual con efectivo o Yape solo cuando sus unidades estén entregadas o anuladas; otros roles no pueden registrar pagos mediante API.
+- [x] Un cliente puede pagar mientras otros tienen pedidos pendientes. El importe se calcula en el servidor con las unidades entregadas del cliente y excluye las anuladas.
+- [x] Cada cuenta con importe positivo admite exactamente un pago completo; una solicitud de importe manipulado, pago duplicado o pago con productos pendientes se rechaza sin cambios parciales.
+- [x] Una cuenta pagada rechaza productos nuevos; se puede crear otro cliente o cuenta mientras la atención siga abierta.
+- [x] Una cuenta resuelta de S/ 0 no genera pago y no impide cerrar la atención.
+- [x] La mesa permanece ocupada mientras exista alguna unidad pendiente o alguna cuenta de importe positivo sin pagar.
+- [x] El último pago, la entrega gratuita final o la anulación final que resuelva toda la atención establece `closedAt` y libera la mesa automáticamente; si todo se anuló no se crea pago.
+- [x] Las operaciones simultáneas de pago, pedido, entrega y anulación no producen duplicados, pagos incompletos ni cierre con cuentas sin resolver.
+- [x] El detalle refleja estados de cuenta y errores; tras cerrar se actualiza el plano y los datos históricos permanecen guardados.
+- [x] Las pruebas pertinentes de autorización, cálculo, cierre y concurrencia, y las compilaciones de API y web, pasan.
 
 ## Decisiones
 
