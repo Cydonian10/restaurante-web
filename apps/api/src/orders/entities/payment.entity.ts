@@ -7,7 +7,7 @@ import {
   PrimaryGeneratedColumn,
   type Relation,
 } from 'typeorm';
-import { TableSession } from '../../dining/entities/table-session.entity.js';
+import { TableSessionCustomer } from './table-session-customer.entity.js';
 import { PaymentMethod } from '../enums/payment-method.enum.js';
 
 @Entity('payments')
@@ -16,12 +16,12 @@ export class Payment {
   @PrimaryGeneratedColumn('uuid')
   id: string;
 
-  @Column({ name: 'table_session_id', type: 'uuid' })
-  tableSessionId: string;
+  @Column({ name: 'table_session_customer_id', type: 'uuid' })
+  tableSessionCustomerId: string;
 
-  @OneToOne(() => TableSession, { nullable: false, onDelete: 'RESTRICT' })
-  @JoinColumn({ name: 'table_session_id' })
-  tableSession: Relation<TableSession>;
+  @OneToOne(() => TableSessionCustomer, { nullable: false, onDelete: 'RESTRICT' })
+  @JoinColumn({ name: 'table_session_customer_id' })
+  tableSessionCustomer: Relation<TableSessionCustomer>;
 
   @Column({ type: 'decimal', precision: 12, scale: 2 })
   amount: string;
