@@ -17,6 +17,7 @@ import {
 import { MenuSelection } from '../../entities/menu-selection.entity.js';
 import { OrderItem } from '../../entities/order-item.entity.js';
 import { Order } from '../../entities/order.entity.js';
+import { Payment } from '../../entities/payment.entity.js';
 import { TableSessionCustomer } from '../../entities/table-session-customer.entity.js';
 import { OrderItemStatus } from '../../enums/order-item-status.enum.js';
 import { CreateTableOrderCommand } from './create-table-order.command.js';
@@ -91,12 +92,10 @@ export class CreateTableOrderHandler implements ICommandHandler<CreateTableOrder
             validateProduct(selection.drinkProductId, ProductType.BEBIDA_MENU);
         }
       }
-      let session = await manager
-        .getRepository(TableSession)
-        .findOne({
-          where: { tableId, closedAt: IsNull() },
-          lock: { mode: 'pessimistic_write' },
-        });
+      let session = await manager.getRepository(TableSession).findOne({
+        where: { tableId, closedAt: IsNull() },
+        lock: { mode: 'pessimistic_write' },
+      });
       if (!session) {
         if (input.customerId)
           throw new BadRequestException(
@@ -118,6 +117,13 @@ export class CreateTableOrderHandler implements ICommandHandler<CreateTableOrder
             'El cliente no pertenece a la atención de esta mesa',
           );
         customer = found;
+        const payment = await manager.getRepository(Payment).findOneBy({
+          tableSessionCustomerId: customer.id,
+        });
+        if (payment)
+          throw new ConflictException(
+            'No se pueden agregar productos a una cuenta pagada',
+          );
       } else {
         const latest = await manager
           .getRepository(TableSessionCustomer)
