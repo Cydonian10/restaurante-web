@@ -37,14 +37,14 @@ El PDF se genera bajo demanda y no se guarda una copia. El historial consulta lo
 
 ## Criterios de aceptación
 
-- [ ] Al confirmar un pago de importe positivo, `ADMIN` o `MOZO` ve automáticamente la vista previa del PDF correspondiente, incluso si el pago cierra la atención.
-- [ ] El PDF generado por NestJS con `pdfmake` tiene ancho de 80 mm y muestra «mesa lista.», pedidos, mesa, fecha, cliente, productos, cantidades, importes, total y medio de pago, con el aviso de nota interna.
-- [ ] El ticket contiene solo las unidades entregadas de la cuenta pagada, excluye las anuladas y refleja el importe y método persistidos del pago.
-- [ ] La acción de imprimir abre el diálogo del navegador para el PDF; no se envía directamente a una impresora desde el servidor.
-- [ ] `ADMIN` consulta los pagos ordenados por fecha y puede volver a abrir e imprimir el ticket de una atención cerrada; `MOZO` y otros roles no pueden consultar el historial mediante la API.
-- [ ] Una cuenta resuelta por S/ 0 sin pago no genera ticket ni aparece en el historial de pagos.
-- [ ] Un fallo al cargar o generar el PDF informa que el pago ya fue registrado y permite reintentar sin crear otro pago.
-- [ ] Un pago inexistente y los accesos no autorizados reciben una respuesta de error y no generan un ticket.
+- [x] Al confirmar un pago de importe positivo, `ADMIN` o `MOZO` ve automáticamente la vista previa del PDF correspondiente, incluso si el pago cierra la atención.
+- [x] El PDF generado por NestJS con `pdfmake` tiene ancho de 80 mm y muestra «mesa lista.», pedidos, mesa, fecha, cliente, productos, cantidades, importes, total y medio de pago, con el aviso de nota interna.
+- [x] El ticket contiene solo las unidades entregadas de la cuenta pagada, excluye las anuladas y refleja el importe y método persistidos del pago.
+- [x] La acción de imprimir abre el diálogo del navegador para el PDF; no se envía directamente a una impresora desde el servidor.
+- [x] `ADMIN` consulta los pagos ordenados por fecha y puede volver a abrir e imprimir el ticket de una atención cerrada; `MOZO` y otros roles no pueden consultar el historial mediante la API.
+- [x] Una cuenta resuelta por S/ 0 sin pago no genera ticket ni aparece en el historial de pagos.
+- [x] Un fallo al cargar o generar el PDF informa que el pago ya fue registrado y permite reintentar sin crear otro pago.
+- [x] Un pago inexistente y los accesos no autorizados reciben una respuesta de error y no generan un ticket.
 - [ ] Las pruebas pertinentes de cálculo, permisos, generación, interfaz y recuperación de errores, y las compilaciones de API y web, pasan.
 
 ## Decisiones
