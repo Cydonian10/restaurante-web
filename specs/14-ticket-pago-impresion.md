@@ -1,6 +1,6 @@
 # SPEC 14 — Ticket de pago e impresión
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Dependencias:** `specs/13-pago-clientes-cierre-mesa.md`, `specs/08-cuentas-pagos-tickets.md`
 > **Fecha:** 2026-12-01
 > **Objetivo:** Generar y mostrar un ticket PDF por cada pago de cliente para imprimirlo y volver a consultarlo desde un historial.
