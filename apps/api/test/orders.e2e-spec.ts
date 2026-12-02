@@ -50,13 +50,25 @@ describe('órdenes HTTP en base temporal exclusiva', () => {
   let extra: Product;
   let drink: Product;
   const base = '/api/v1';
-  const auth = (role = UserRole.ADMIN) => `Bearer ${tokens.get(role)}`;
+  const auth = (role: UserRole = UserRole.ADMIN) => `Bearer ${tokens.get(role)}`;
   const payload = () => ({ items: [{ productId: menu.id, quantity: 1 }] });
   const deliver = async (itemId: string) => {
     const path = `${base}/kitchen/items/${itemId}/status`;
-    await request(app.getHttpServer()).patch(path).set('Authorization', auth(UserRole.COCINA)).send({ status: 'IN_PREPARATION' }).expect(200);
-    await request(app.getHttpServer()).patch(path).set('Authorization', auth(UserRole.COCINA)).send({ status: 'READY' }).expect(200);
-    await request(app.getHttpServer()).patch(path).set('Authorization', auth(UserRole.MOZO)).send({ status: 'DELIVERED' }).expect(200);
+    await request(app.getHttpServer())
+      .patch(path)
+      .set('Authorization', auth(UserRole.COCINA))
+      .send({ status: 'IN_PREPARATION' })
+      .expect(200);
+    await request(app.getHttpServer())
+      .patch(path)
+      .set('Authorization', auth(UserRole.COCINA))
+      .send({ status: 'READY' })
+      .expect(200);
+    await request(app.getHttpServer())
+      .patch(path)
+      .set('Authorization', auth(UserRole.MOZO))
+      .send({ status: 'DELIVERED' })
+      .expect(200);
   };
 
   beforeAll(async () => {
@@ -160,13 +172,37 @@ describe('órdenes HTTP en base temporal exclusiva', () => {
 
   it('vincula pedidos al cliente de la misma atención y evita identificadores duplicados', async () => {
     const customers = db.getRepository(TableSessionCustomer);
-    const customer = await customers.save({ tableSessionId: session.id, sequence: 1, name: null });
-    await expect(customers.save({ tableSessionId: session.id, sequence: 1, name: 'Otro' })).rejects.toThrow();
+    const customer = await customers.save({
+      tableSessionId: session.id,
+      sequence: 1,
+      name: null,
+    });
+    await expect(
+      customers.save({ tableSessionId: session.id, sequence: 1, name: 'Otro' }),
+    ).rejects.toThrow();
     const zone = await db.getRepository(Zone).save({ name: randomUUID() });
-    const otherTable = await db.getRepository(DiningTable).save({ zoneId: zone.id, number: 2, capacity: 4, positionX: 0, positionY: 0 });
-    const otherSession = await db.getRepository(TableSession).save({ tableId: otherTable.id, partySize: 1 });
-    await expect(db.getRepository(Order).save({ tableSessionId: otherSession.id, customerId: customer.id })).rejects.toThrow();
-    await expect(db.getRepository(Order).save({ tableSessionId: session.id, customerId: customer.id })).resolves.toMatchObject({ customerId: customer.id });
+    const otherTable = await db
+      .getRepository(DiningTable)
+      .save({
+        zoneId: zone.id,
+        number: 2,
+        capacity: 4,
+        positionX: 0,
+        positionY: 0,
+      });
+    const otherSession = await db
+      .getRepository(TableSession)
+      .save({ tableId: otherTable.id, partySize: 1 });
+    await expect(
+      db
+        .getRepository(Order)
+        .save({ tableSessionId: otherSession.id, customerId: customer.id }),
+    ).rejects.toThrow();
+    await expect(
+      db
+        .getRepository(Order)
+        .save({ tableSessionId: session.id, customerId: customer.id }),
+    ).resolves.toMatchObject({ customerId: customer.id });
   });
 
   it('publica los cuatro endpoints y contratos de órdenes en OpenAPI', () => {
@@ -394,41 +430,106 @@ describe('órdenes HTTP en base temporal exclusiva', () => {
   });
 
   it('separa permisos de lectura y escritura para pedidos y atención', async () => {
-    const created = await request(app.getHttpServer()).post(`${base}/table-sessions/${session.id}/orders`).set('Authorization', auth()).send(payload()).expect(201);
-    for (const path of [`orders/${created.body.id}`, `table-sessions/${session.id}/orders`, `dining/tables/${session.tableId}/session`]) {
+    const created = await request(app.getHttpServer())
+      .post(`${base}/table-sessions/${session.id}/orders`)
+      .set('Authorization', auth())
+      .send(payload())
+      .expect(201);
+    for (const path of [
+      `orders/${created.body.id}`,
+      `table-sessions/${session.id}/orders`,
+      `dining/tables/${session.tableId}/session`,
+    ]) {
       await request(app.getHttpServer()).get(`${base}/${path}`).expect(401);
-      for (const role of [UserRole.ADMIN, UserRole.MOZO, UserRole.COCINA]) await request(app.getHttpServer()).get(`${base}/${path}`).set('Authorization', auth(role)).expect(200);
-      for (const role of [UserRole.ATENCION, UserRole.CLIENTE]) await request(app.getHttpServer()).get(`${base}/${path}`).set('Authorization', auth(role)).expect(403);
+      for (const role of [UserRole.ADMIN, UserRole.MOZO, UserRole.COCINA])
+        await request(app.getHttpServer())
+          .get(`${base}/${path}`)
+          .set('Authorization', auth(role))
+          .expect(200);
+      for (const role of [UserRole.ATENCION, UserRole.CLIENTE])
+        await request(app.getHttpServer())
+          .get(`${base}/${path}`)
+          .set('Authorization', auth(role))
+          .expect(403);
     }
-    for (const path of [`orders/${created.body.id}/items`, `table-sessions/${session.id}/orders`]) {
-      for (const role of [UserRole.ATENCION, UserRole.CLIENTE, UserRole.COCINA]) await request(app.getHttpServer()).post(`${base}/${path}`).set('Authorization', auth(role)).send(payload()).expect(403);
-      for (const role of [UserRole.ADMIN, UserRole.MOZO]) await request(app.getHttpServer()).post(`${base}/${path}`).set('Authorization', auth(role)).send(payload()).expect(201);
+    for (const path of [
+      `orders/${created.body.id}/items`,
+      `table-sessions/${session.id}/orders`,
+    ]) {
+      for (const role of [UserRole.ATENCION, UserRole.CLIENTE, UserRole.COCINA])
+        await request(app.getHttpServer())
+          .post(`${base}/${path}`)
+          .set('Authorization', auth(role))
+          .send(payload())
+          .expect(403);
+      for (const role of [UserRole.ADMIN, UserRole.MOZO])
+        await request(app.getHttpServer())
+          .post(`${base}/${path}`)
+          .set('Authorization', auth(role))
+          .send(payload())
+          .expect(201);
     }
   });
 
   it('genera el ticket de un pago y restringe el historial después del cierre', async () => {
     const order = await request(app.getHttpServer())
       .post(`${base}/table-sessions/${session.id}/orders`)
-      .set('Authorization', auth()).send(payload()).expect(201);
+      .set('Authorization', auth())
+      .send(payload())
+      .expect(201);
     await deliver(order.body.items[0].id);
     const payment = await request(app.getHttpServer())
-      .post(`${base}/table-sessions/${session.id}/customers/${order.body.customerId}/payment`)
-      .set('Authorization', auth(UserRole.MOZO)).send({ method: 'YAPE' }).expect(201);
+      .post(
+        `${base}/table-sessions/${session.id}/customers/${order.body.customerId}/payment`,
+      )
+      .set('Authorization', auth(UserRole.MOZO))
+      .send({ method: 'YAPE' })
+      .expect(201);
     expect(payment.body.paymentId).toBeDefined();
-    expect((await db.getRepository(TableSession).findOneByOrFail({ id: session.id })).closedAt).not.toBeNull();
+    expect(
+      (await db.getRepository(TableSession).findOneByOrFail({ id: session.id }))
+        .closedAt,
+    ).not.toBeNull();
     const ticketPath = `${base}/payments/${payment.body.paymentId}/ticket`;
     for (const role of [UserRole.ADMIN, UserRole.MOZO]) {
-      const pdf = await request(app.getHttpServer()).get(ticketPath).set('Authorization', auth(role)).expect(200);
+      const pdf = await request(app.getHttpServer())
+        .get(ticketPath)
+        .set('Authorization', auth(role))
+        .expect(200);
       expect(pdf.headers['content-type']).toContain('application/pdf');
       expect(pdf.body.subarray(0, 5).toString()).toBe('%PDF-');
     }
     for (const role of [UserRole.COCINA, UserRole.ATENCION, UserRole.CLIENTE])
-      await request(app.getHttpServer()).get(ticketPath).set('Authorization', auth(role)).expect(403);
-    await request(app.getHttpServer()).get(`${base}/payments/${randomUUID()}/ticket`).set('Authorization', auth()).expect(404);
-    const history = await request(app.getHttpServer()).get(`${base}/payments`).set('Authorization', auth()).expect(200);
-    expect(history.body).toContainEqual(expect.objectContaining({ id: payment.body.paymentId, amount: '12.50', method: 'YAPE', tableNumber: 1 }));
-    for (const role of [UserRole.MOZO, UserRole.COCINA, UserRole.ATENCION, UserRole.CLIENTE])
-      await request(app.getHttpServer()).get(`${base}/payments`).set('Authorization', auth(role)).expect(403);
+      await request(app.getHttpServer())
+        .get(ticketPath)
+        .set('Authorization', auth(role))
+        .expect(403);
+    await request(app.getHttpServer())
+      .get(`${base}/payments/${randomUUID()}/ticket`)
+      .set('Authorization', auth())
+      .expect(404);
+    const history = await request(app.getHttpServer())
+      .get(`${base}/payments`)
+      .set('Authorization', auth())
+      .expect(200);
+    expect(history.body).toContainEqual(
+      expect.objectContaining({
+        id: payment.body.paymentId,
+        amount: '12.50',
+        method: 'YAPE',
+        tableNumber: 1,
+      }),
+    );
+    for (const role of [
+      UserRole.MOZO,
+      UserRole.COCINA,
+      UserRole.ATENCION,
+      UserRole.CLIENTE,
+    ])
+      await request(app.getHttpServer())
+        .get(`${base}/payments`)
+        .set('Authorization', auth(role))
+        .expect(403);
   });
 
   it('registra un solo pago completo por cliente, permite otras cuentas pendientes y bloquea nuevos productos en cuentas pagadas', async () => {
@@ -444,9 +545,16 @@ describe('órdenes HTTP en base temporal exclusiva', () => {
       .send(payload())
       .expect(201);
     const path = `${base}/table-sessions/${session.id}/customers/${first.body.customerId}/payment`;
-    await request(app.getHttpServer()).post(path).send({ method: 'CASH' }).expect(401);
+    await request(app.getHttpServer())
+      .post(path)
+      .send({ method: 'CASH' })
+      .expect(401);
     for (const role of [UserRole.COCINA, UserRole.ATENCION, UserRole.CLIENTE])
-      await request(app.getHttpServer()).post(path).set('Authorization', auth(role)).send({ method: 'CASH' }).expect(403);
+      await request(app.getHttpServer())
+        .post(path)
+        .set('Authorization', auth(role))
+        .send({ method: 'CASH' })
+        .expect(403);
     const paid = await request(app.getHttpServer())
       .post(path)
       .set('Authorization', auth(UserRole.MOZO))
@@ -454,10 +562,18 @@ describe('órdenes HTTP en base temporal exclusiva', () => {
       .expect(400);
     expect(paid.body).toBeDefined();
     const concurrentPayments = await Promise.all([
-      request(app.getHttpServer()).post(path).set('Authorization', auth(UserRole.MOZO)).send({ method: 'YAPE' }),
-      request(app.getHttpServer()).post(path).set('Authorization', auth(UserRole.MOZO)).send({ method: 'YAPE' }),
+      request(app.getHttpServer())
+        .post(path)
+        .set('Authorization', auth(UserRole.MOZO))
+        .send({ method: 'YAPE' }),
+      request(app.getHttpServer())
+        .post(path)
+        .set('Authorization', auth(UserRole.MOZO))
+        .send({ method: 'YAPE' }),
     ]);
-    expect(concurrentPayments.map(({ status }) => status).sort()).toEqual([201, 409]);
+    expect(concurrentPayments.map(({ status }) => status).sort()).toEqual([
+      201, 409,
+    ]);
     const result = concurrentPayments.find(({ status }) => status === 201)!;
     expect(result.body).toMatchObject({ amount: '12.50', method: 'YAPE' });
 
@@ -469,10 +585,20 @@ describe('órdenes HTTP en base temporal exclusiva', () => {
     await request(app.getHttpServer())
       .post(`${base}/dining/tables/${session.tableId}/orders`)
       .set('Authorization', auth())
-      .send({ snapshotId: snapshot.body.id, customerId: first.body.customerId, items: payload().items })
+      .send({
+        snapshotId: snapshot.body.id,
+        customerId: first.body.customerId,
+        items: payload().items,
+      })
       .expect(409);
-    expect(await db.getRepository(Payment).countBy({ tableSessionCustomerId: first.body.customerId })).toBe(1);
-    expect(await db.getRepository(OrderItem).countBy({ orderId: second.body.id })).toBe(1);
+    expect(
+      await db
+        .getRepository(Payment)
+        .countBy({ tableSessionCustomerId: first.body.customerId }),
+    ).toBe(1);
+    expect(
+      await db.getRepository(OrderItem).countBy({ orderId: second.body.id }),
+    ).toBe(1);
     const newAccount = await request(app.getHttpServer())
       .post(`${base}/dining/tables/${session.tableId}/orders`)
       .set('Authorization', auth())
@@ -484,19 +610,29 @@ describe('órdenes HTTP en base temporal exclusiva', () => {
       .get(`${base}/dining/tables/${session.tableId}/session`)
       .set('Authorization', auth())
       .expect(200);
-    expect(detail.body.session.customers).toContainEqual(expect.objectContaining({
-      id: first.body.customerId,
-      paymentStatus: 'PAID',
-      payableAmount: '12.50',
-      payment: expect.objectContaining({ amount: '12.50', method: 'YAPE' }),
-    }));
-    expect((await db.getRepository(TableSession).findOneByOrFail({ id: session.id })).closedAt).toBeNull();
+    expect(detail.body.session.customers).toContainEqual(
+      expect.objectContaining({
+        id: first.body.customerId,
+        paymentStatus: 'PAID',
+        payableAmount: '12.50',
+        payment: expect.objectContaining({ amount: '12.50', method: 'YAPE' }),
+      }),
+    );
+    expect(
+      (await db.getRepository(TableSession).findOneByOrFail({ id: session.id }))
+        .closedAt,
+    ).toBeNull();
     const zonesWhileOccupied = await request(app.getHttpServer())
       .get(`${base}/dining/zones`)
       .set('Authorization', auth())
       .expect(200);
-    expect(zonesWhileOccupied.body.flatMap((zone: { tables: { id: string; status: string }[] }) => zone.tables))
-      .toContainEqual(expect.objectContaining({ id: session.tableId, status: 'OCCUPIED' }));
+    expect(
+      zonesWhileOccupied.body.flatMap(
+        (zone: { tables: { id: string; status: string }[] }) => zone.tables,
+      ),
+    ).toContainEqual(
+      expect.objectContaining({ id: session.tableId, status: 'OCCUPIED' }),
+    );
   });
 
   it('cierra y libera la mesa al completarse dos pagos simultáneos sin duplicar registros', async () => {
@@ -514,7 +650,9 @@ describe('órdenes HTTP en base temporal exclusiva', () => {
     await deliver(second.body.items[0].id);
     const pay = (customerId: string) =>
       request(app.getHttpServer())
-        .post(`${base}/table-sessions/${session.id}/customers/${customerId}/payment`)
+        .post(
+          `${base}/table-sessions/${session.id}/customers/${customerId}/payment`,
+        )
         .set('Authorization', auth())
         .send({ method: 'CASH' });
     const responses = await Promise.all([
@@ -523,15 +661,26 @@ describe('órdenes HTTP en base temporal exclusiva', () => {
     ]);
     expect(responses.map((response) => response.status)).toEqual([201, 201]);
     expect(await db.getRepository(Payment).count()).toBe(2);
-    expect((await db.getRepository(TableSession).findOneByOrFail({ id: session.id })).closedAt).toBeInstanceOf(Date);
+    expect(
+      (await db.getRepository(TableSession).findOneByOrFail({ id: session.id }))
+        .closedAt,
+    ).toBeInstanceOf(Date);
     const detail = await request(app.getHttpServer())
       .get(`${base}/dining/tables/${session.tableId}/session`)
       .set('Authorization', auth())
       .expect(200);
     expect(detail.body.session).toBeNull();
-    const zones = await request(app.getHttpServer()).get(`${base}/dining/zones`).set('Authorization', auth()).expect(200);
-    expect(zones.body.flatMap((zone: { tables: { id: string; status: string }[] }) => zone.tables))
-      .toContainEqual(expect.objectContaining({ id: session.tableId, status: 'AVAILABLE' }));
+    const zones = await request(app.getHttpServer())
+      .get(`${base}/dining/zones`)
+      .set('Authorization', auth())
+      .expect(200);
+    expect(
+      zones.body.flatMap(
+        (zone: { tables: { id: string; status: string }[] }) => zone.tables,
+      ),
+    ).toContainEqual(
+      expect.objectContaining({ id: session.tableId, status: 'AVAILABLE' }),
+    );
   });
 
   it('cierra la atención sin pago al anular el último producto y conserva el historial', async () => {
@@ -545,11 +694,19 @@ describe('órdenes HTTP en base temporal exclusiva', () => {
       .set('Authorization', auth(UserRole.MOZO))
       .send({ reason: 'Cliente se retira' })
       .expect(200);
-    const storedSession = await db.getRepository(TableSession).findOneByOrFail({ id: session.id });
+    const storedSession = await db
+      .getRepository(TableSession)
+      .findOneByOrFail({ id: session.id });
     expect(storedSession.closedAt).toBeInstanceOf(Date);
     expect(await db.getRepository(Payment).count()).toBe(0);
-    expect(await db.getRepository(OrderItem).findOneByOrFail({ id: created.body.items[0].id }))
-      .toMatchObject({ status: OrderItemStatus.CANCELLED, cancellationReason: 'Cliente se retira' });
+    expect(
+      await db
+        .getRepository(OrderItem)
+        .findOneByOrFail({ id: created.body.items[0].id }),
+    ).toMatchObject({
+      status: OrderItemStatus.CANCELLED,
+      cancellationReason: 'Cliente se retira',
+    });
     const detail = await request(app.getHttpServer())
       .get(`${base}/dining/tables/${session.tableId}/session`)
       .set('Authorization', auth())
@@ -566,8 +723,10 @@ describe('órdenes HTTP en base temporal exclusiva', () => {
       .expect(201);
     await deliver(created.body.items[0].id);
     expect(await db.getRepository(Payment).count()).toBe(0);
-    expect((await db.getRepository(TableSession).findOneByOrFail({ id: session.id })).closedAt)
-      .toBeInstanceOf(Date);
+    expect(
+      (await db.getRepository(TableSession).findOneByOrFail({ id: session.id }))
+        .closedAt,
+    ).toBeInstanceOf(Date);
     const detail = await request(app.getHttpServer())
       .get(`${base}/dining/tables/${session.tableId}/session`)
       .set('Authorization', auth())
@@ -576,19 +735,49 @@ describe('órdenes HTTP en base temporal exclusiva', () => {
   });
 
   it('devuelve clientes separados y total exacto sin unidades canceladas', async () => {
-    const first = await request(app.getHttpServer()).post(`${base}/table-sessions/${session.id}/orders`).set('Authorization', auth()).send({ items: [{ productId: menu.id, quantity: 3 }] }).expect(201);
-    await request(app.getHttpServer()).post(`${base}/table-sessions/${session.id}/orders`).set('Authorization', auth()).send(payload()).expect(201);
-    await db.getRepository(OrderItem).update(first.body.items[0].id, { status: OrderItemStatus.CANCELLED });
-    await db.getRepository(OrderItem).update(first.body.items[1].id, { status: OrderItemStatus.DELIVERED, deliveredAt: new Date() });
-    const result = await request(app.getHttpServer()).get(`${base}/dining/tables/${session.tableId}/session`).set('Authorization', auth(UserRole.MOZO)).expect(200);
+    const first = await request(app.getHttpServer())
+      .post(`${base}/table-sessions/${session.id}/orders`)
+      .set('Authorization', auth())
+      .send({ items: [{ productId: menu.id, quantity: 3 }] })
+      .expect(201);
+    await request(app.getHttpServer())
+      .post(`${base}/table-sessions/${session.id}/orders`)
+      .set('Authorization', auth())
+      .send(payload())
+      .expect(201);
+    await db
+      .getRepository(OrderItem)
+      .update(first.body.items[0].id, { status: OrderItemStatus.CANCELLED });
+    await db
+      .getRepository(OrderItem)
+      .update(first.body.items[1].id, {
+        status: OrderItemStatus.DELIVERED,
+        deliveredAt: new Date(),
+      });
+    const result = await request(app.getHttpServer())
+      .get(`${base}/dining/tables/${session.tableId}/session`)
+      .set('Authorization', auth(UserRole.MOZO))
+      .expect(200);
     expect(result.body.tableId).toBe(session.tableId);
     expect(result.body.session.customers).toHaveLength(2);
-    expect(result.body.session.customers.map((c: { total: string }) => c.total).sort()).toEqual(['12.50', '25.00']);
+    expect(
+      result.body.session.customers
+        .map((c: { total: string }) => c.total)
+        .sort(),
+    ).toEqual(['12.50', '25.00']);
     expect(result.body.session.customers[0].orders[0].items).toHaveLength(3);
-    await db.getRepository(TableSession).update(session.id, { closedAt: new Date() });
-    const empty = await request(app.getHttpServer()).get(`${base}/dining/tables/${session.tableId}/session`).set('Authorization', auth()).expect(200);
+    await db
+      .getRepository(TableSession)
+      .update(session.id, { closedAt: new Date() });
+    const empty = await request(app.getHttpServer())
+      .get(`${base}/dining/tables/${session.tableId}/session`)
+      .set('Authorization', auth())
+      .expect(200);
     expect(empty.body).toEqual({ tableId: session.tableId, session: null });
-    await request(app.getHttpServer()).get(`${base}/dining/tables/${randomUUID()}/session`).set('Authorization', auth()).expect(404);
+    await request(app.getHttpServer())
+      .get(`${base}/dining/tables/${randomUUID()}/session`)
+      .set('Authorization', auth())
+      .expect(404);
   });
 
   it('espera un cierre concurrente y rechaza el agregado después del commit', async () => {
@@ -632,31 +821,95 @@ describe('órdenes HTTP en base temporal exclusiva', () => {
     }
   });
   it('conserva precios del snapshot y agrupa nuevos pedidos del mismo cliente', async () => {
-    const snapshot = await request(app.getHttpServer()).post(`${base}/order-catalog-snapshots`).set('Authorization', auth()).send({}).expect(201);
+    const snapshot = await request(app.getHttpServer())
+      .post(`${base}/order-catalog-snapshots`)
+      .set('Authorization', auth())
+      .send({})
+      .expect(201);
     await db.getRepository(Product).update(menu.id, { precio: '99.00' });
-    const body = { snapshotId: snapshot.body.id, customerName: 'Ana', items: [{ productId: menu.id, quantity: 1, selections: [{ extraProductId: extra.id, drinkProductId: drink.id }] }] };
-    const first = await request(app.getHttpServer()).post(`${base}/dining/tables/${session.tableId}/orders`).set('Authorization', auth()).send(body).expect(201);
+    const body = {
+      snapshotId: snapshot.body.id,
+      customerName: 'Ana',
+      items: [
+        {
+          productId: menu.id,
+          quantity: 1,
+          selections: [{ extraProductId: extra.id, drinkProductId: drink.id }],
+        },
+      ],
+    };
+    const first = await request(app.getHttpServer())
+      .post(`${base}/dining/tables/${session.tableId}/orders`)
+      .set('Authorization', auth())
+      .send(body)
+      .expect(201);
     expect(first.body.order.items[0].unitPrice).toBe('12.50');
-    const second = await request(app.getHttpServer()).post(`${base}/dining/tables/${session.tableId}/orders`).set('Authorization', auth(UserRole.MOZO)).send({ snapshotId: snapshot.body.id, customerId: first.body.customer.id, items: [{ productId: menu.id, quantity: 1 }] }).expect(201);
+    const second = await request(app.getHttpServer())
+      .post(`${base}/dining/tables/${session.tableId}/orders`)
+      .set('Authorization', auth(UserRole.MOZO))
+      .send({
+        snapshotId: snapshot.body.id,
+        customerId: first.body.customer.id,
+        items: [{ productId: menu.id, quantity: 1 }],
+      })
+      .expect(201);
     expect(second.body.customer.id).toBe(first.body.customer.id);
-    expect(await db.getRepository(Order).countBy({ customerId: first.body.customer.id })).toBe(2);
+    expect(
+      await db
+        .getRepository(Order)
+        .countBy({ customerId: first.body.customer.id }),
+    ).toBe(2);
   });
 
   it('rechaza snapshot falso y productos agotados sin dejar escrituras', async () => {
-    const snapshot = await request(app.getHttpServer()).post(`${base}/order-catalog-snapshots`).set('Authorization', auth()).send({}).expect(201);
+    const snapshot = await request(app.getHttpServer())
+      .post(`${base}/order-catalog-snapshots`)
+      .set('Authorization', auth())
+      .send({})
+      .expect(201);
     const path = `${base}/dining/tables/${session.tableId}/orders`;
-    await request(app.getHttpServer()).post(path).set('Authorization', auth()).send({ snapshotId: randomUUID(), items: [{ productId: menu.id, quantity: 1 }] }).expect(404);
+    await request(app.getHttpServer())
+      .post(path)
+      .set('Authorization', auth())
+      .send({
+        snapshotId: randomUUID(),
+        items: [{ productId: menu.id, quantity: 1 }],
+      })
+      .expect(404);
     await db.getRepository(Product).update(menu.id, { disponible: false });
-    await request(app.getHttpServer()).post(path).set('Authorization', auth()).send({ snapshotId: snapshot.body.id, items: [{ productId: menu.id, quantity: 1 }] }).expect(409);
+    await request(app.getHttpServer())
+      .post(path)
+      .set('Authorization', auth())
+      .send({
+        snapshotId: snapshot.body.id,
+        items: [{ productId: menu.id, quantity: 1 }],
+      })
+      .expect(409);
     expect(await db.getRepository(Order).count()).toBe(0);
     expect(await db.getRepository(TableSessionCustomer).count()).toBe(0);
   });
 
   it('abre una sola atención ante pedidos concurrentes para mesa libre', async () => {
-    await db.getRepository(TableSession).update(session.id, { closedAt: new Date() });
-    const snapshot = await request(app.getHttpServer()).post(`${base}/order-catalog-snapshots`).set('Authorization', auth()).send({}).expect(201);
-    const body = { snapshotId: snapshot.body.id, items: [{ productId: menu.id, quantity: 1 }] };
-    const results = await Promise.all([1, 2].map(() => request(app.getHttpServer()).post(`${base}/dining/tables/${session.tableId}/orders`).set('Authorization', auth()).send(body)));
+    await db
+      .getRepository(TableSession)
+      .update(session.id, { closedAt: new Date() });
+    const snapshot = await request(app.getHttpServer())
+      .post(`${base}/order-catalog-snapshots`)
+      .set('Authorization', auth())
+      .send({})
+      .expect(201);
+    const body = {
+      snapshotId: snapshot.body.id,
+      items: [{ productId: menu.id, quantity: 1 }],
+    };
+    const results = await Promise.all(
+      [1, 2].map(() =>
+        request(app.getHttpServer())
+          .post(`${base}/dining/tables/${session.tableId}/orders`)
+          .set('Authorization', auth())
+          .send(body),
+      ),
+    );
     expect(results.map((r) => r.status)).toEqual([201, 201]);
     expect(results[0].body.sessionId).toBe(results[1].body.sessionId);
     expect(await db.getRepository(Order).count()).toBe(2);
@@ -670,30 +923,78 @@ describe('órdenes HTTP en base temporal exclusiva', () => {
         .send({ items: [{ productId: menu.id, quantity }] })
         .expect(201);
 
-    it.each([UserRole.ADMIN, UserRole.MOZO])('permite entregar a %s y deniega cocina mediante HTTP', async (role) => {
-      const created = await create();
-      const id = created.body.items[0].id;
-      const path = `${base}/kitchen/items/${id}/status`;
-      await request(app.getHttpServer()).patch(path).set('Authorization', auth(role)).send({ status: 'DELIVERED' }).expect(409);
-      for (const status of ['IN_PREPARATION', 'READY'])
-        await request(app.getHttpServer()).patch(path).set('Authorization', auth(UserRole.COCINA)).send({ status }).expect(200);
-      await request(app.getHttpServer()).patch(path).set('Authorization', auth(UserRole.COCINA)).send({ status: 'DELIVERED' }).expect(403);
-      expect(await db.getRepository(OrderItem).findOneByOrFail({ id })).toMatchObject({ status: 'READY', deliveredAt: null });
-      await request(app.getHttpServer()).patch(path).set('Authorization', auth(role)).send({ status: 'DELIVERED' }).expect(200);
-      expect(await db.getRepository(OrderItem).findOneByOrFail({ id })).toMatchObject({ status: 'DELIVERED', deliveredAt: expect.any(Date) });
-      const queue = await request(app.getHttpServer()).get(`${base}/kitchen/items`).set('Authorization', auth(UserRole.COCINA)).expect(200);
-      expect(queue.body).toContainEqual(expect.objectContaining({ id, status: 'DELIVERED' }));
-    });
+    it.each([UserRole.ADMIN, UserRole.MOZO])(
+      'permite entregar a %s y deniega cocina mediante HTTP',
+      async (role) => {
+        const created = await create();
+        const id = created.body.items[0].id;
+        const path = `${base}/kitchen/items/${id}/status`;
+        await request(app.getHttpServer())
+          .patch(path)
+          .set('Authorization', auth(role))
+          .send({ status: 'DELIVERED' })
+          .expect(409);
+        for (const status of ['IN_PREPARATION', 'READY'])
+          await request(app.getHttpServer())
+            .patch(path)
+            .set('Authorization', auth(UserRole.COCINA))
+            .send({ status })
+            .expect(200);
+        await request(app.getHttpServer())
+          .patch(path)
+          .set('Authorization', auth(UserRole.COCINA))
+          .send({ status: 'DELIVERED' })
+          .expect(403);
+        expect(
+          await db.getRepository(OrderItem).findOneByOrFail({ id }),
+        ).toMatchObject({ status: 'READY', deliveredAt: null });
+        await request(app.getHttpServer())
+          .patch(path)
+          .set('Authorization', auth(role))
+          .send({ status: 'DELIVERED' })
+          .expect(200);
+        expect(
+          await db.getRepository(OrderItem).findOneByOrFail({ id }),
+        ).toMatchObject({ status: 'DELIVERED', deliveredAt: expect.any(Date) });
+        const queue = await request(app.getHttpServer())
+          .get(`${base}/kitchen/items`)
+          .set('Authorization', auth(UserRole.COCINA))
+          .expect(200);
+        expect(queue.body).toContainEqual(
+          expect.objectContaining({ id, status: 'DELIVERED' }),
+        );
+      },
+    );
 
     it('recarga el detalle con historial y total sin anuladas y la cola sin ellas', async () => {
       const created = await create(2);
       const id = created.body.items[0].id;
-      await request(app.getHttpServer()).post(`${base}/orders/${created.body.id}/cancellations`).set('Authorization', auth()).send({ reason: 'Duplicado', itemIds: [id] }).expect(200);
-      const detail = await request(app.getHttpServer()).get(`${base}/dining/tables/${session.tableId}/session`).set('Authorization', auth()).expect(200);
+      await request(app.getHttpServer())
+        .post(`${base}/orders/${created.body.id}/cancellations`)
+        .set('Authorization', auth())
+        .send({ reason: 'Duplicado', itemIds: [id] })
+        .expect(200);
+      const detail = await request(app.getHttpServer())
+        .get(`${base}/dining/tables/${session.tableId}/session`)
+        .set('Authorization', auth())
+        .expect(200);
       expect(detail.body.session.customers[0].total).toBe('12.50');
-      expect(detail.body.session.customers[0].orders[0].items).toContainEqual(expect.objectContaining({ id, status: 'CANCELLED', cancellationReason: 'Duplicado', cancelledByUserId: userIds.get(UserRole.ADMIN), cancelledAt: expect.any(String) }));
-      const queue = await request(app.getHttpServer()).get(`${base}/kitchen/items`).set('Authorization', auth(UserRole.COCINA)).expect(200);
-      expect(queue.body.map((item: { id: string }) => item.id)).toEqual([created.body.items[1].id]);
+      expect(detail.body.session.customers[0].orders[0].items).toContainEqual(
+        expect.objectContaining({
+          id,
+          status: 'CANCELLED',
+          cancellationReason: 'Duplicado',
+          cancelledByUserId: userIds.get(UserRole.ADMIN),
+          cancelledAt: expect.any(String),
+        }),
+      );
+      const queue = await request(app.getHttpServer())
+        .get(`${base}/kitchen/items`)
+        .set('Authorization', auth(UserRole.COCINA))
+        .expect(200);
+      expect(queue.body.map((item: { id: string }) => item.id)).toEqual([
+        created.body.items[1].id,
+      ]);
     });
 
     it('exige autenticación, permisos y un motivo no vacío', async () => {
@@ -784,12 +1085,10 @@ describe('órdenes HTTP en base temporal exclusiva', () => {
       await db
         .getRepository(OrderItem)
         .update(ready.id, { status: OrderItemStatus.READY });
-      await db
-        .getRepository(OrderItem)
-        .update(delivered.id, {
-          status: OrderItemStatus.DELIVERED,
-          deliveredAt: new Date(),
-        });
+      await db.getRepository(OrderItem).update(delivered.id, {
+        status: OrderItemStatus.DELIVERED,
+        deliveredAt: new Date(),
+      });
       const result = await request(app.getHttpServer())
         .post(`${base}/orders/${created.body.id}/cancellations`)
         .set('Authorization', auth())
@@ -838,14 +1137,11 @@ describe('órdenes HTTP en base temporal exclusiva', () => {
                 cancelledByUserId: userIds.get(UserRole.MOZO),
               }
             : {};
-        await db
-          .getRepository(OrderItem)
-          .update(id, {
-            status,
-            deliveredAt:
-              status === OrderItemStatus.DELIVERED ? new Date() : null,
-            ...audit,
-          });
+        await db.getRepository(OrderItem).update(id, {
+          status,
+          deliveredAt: status === OrderItemStatus.DELIVERED ? new Date() : null,
+          ...audit,
+        });
         const before = await db
           .getRepository(OrderItem)
           .findOneByOrFail({ id });
@@ -894,5 +1190,4 @@ describe('órdenes HTTP en base temporal exclusiva', () => {
       }
     });
   });
-
 });

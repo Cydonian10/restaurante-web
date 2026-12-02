@@ -46,7 +46,7 @@ function fixture(statuses: OrderItemStatus[] = [OrderItemStatus.PENDING]) {
     events as unknown as KitchenEvents,
   );
   const command = (
-    role = UserRole.ADMIN,
+    role: UserRole = UserRole.ADMIN,
     itemIds?: string[],
     reason = '  Duplicado  ',
   ) => new CancelOrderItemsCommand('order', reason, itemIds, 'user', role);

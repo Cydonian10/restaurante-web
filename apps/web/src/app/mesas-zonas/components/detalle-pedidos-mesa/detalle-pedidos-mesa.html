@@ -54,20 +54,34 @@
             <span class="mt-1 block text-xs text-base-content/60"
               >Importe entregado · Total provisional S/ {{ cliente.total }} ·
               @switch (cliente.paymentStatus) {
-                @case ('PENDING') { Productos pendientes }
-                @case ('READY') { Listo para pagar }
-                @case ('ZERO') { Resuelta sin pago }
-                @case ('PAID') { Pagada }
+                @case ('PENDING') {
+                  Productos pendientes
+                }
+                @case ('READY') {
+                  Listo para pagar
+                }
+                @case ('ZERO') {
+                  Resuelta sin pago
+                }
+                @case ('PAID') {
+                  Pagada
+                }
               }
               · Ver pedidos</span
             >
           </summary>
           <div class="space-y-4 border-t border-base-content/10 p-3">
-            <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-base-content/5 px-3 py-2">
+            <div
+              class="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-base-content/5 px-3 py-2"
+            >
               <div class="text-sm">
                 @if (cliente.paymentStatus === 'PAID' && cliente.payment) {
-                  <p class="font-medium">Pagada con {{ cliente.payment.method === 'CASH' ? 'efectivo' : 'Yape' }}</p>
-                  <p class="text-xs text-base-content/60">Importe: S/ {{ cliente.payment.amount }}</p>
+                  <p class="font-medium">
+                    Pagada con {{ cliente.payment.method === 'CASH' ? 'efectivo' : 'Yape' }}
+                  </p>
+                  <p class="text-xs text-base-content/60">
+                    Importe: S/ {{ cliente.payment.amount }}
+                  </p>
                 } @else if (cliente.paymentStatus === 'ZERO') {
                   <p class="font-medium">Cuenta resuelta sin pago</p>
                 } @else if (cliente.paymentStatus === 'READY') {
@@ -87,37 +101,72 @@
                 <div class="flex items-center justify-between gap-3">
                   <p class="text-xs font-semibold text-base-content/60">Pedido {{ $index + 1 }}</p>
                   @if (puedeGestionar() && pedido.items.length) {
-                    <button type="button" class="rounded px-2 py-1 text-xs font-medium text-error hover:bg-error/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-error disabled:opacity-50"
-                      [disabled]="anulando()" (click)="iniciarAnulacion(pedido.id)">Anular pedido</button>
+                    <button
+                      type="button"
+                      class="rounded px-2 py-1 text-xs font-medium text-error hover:bg-error/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-error disabled:opacity-50"
+                      [disabled]="anulando()"
+                      (click)="iniciarAnulacion(pedido.id)"
+                    >
+                      Anular pedido
+                    </button>
                   }
                 </div>
-                @if (puedeGestionar() && tienePendientes(pedido.items) && !seleccionDelPedido(pedido.items).length) {
-                  <p class="mt-1 text-xs text-base-content/60">Selecciona productos pendientes para anularlos.</p>
+                @if (
+                  puedeGestionar() &&
+                  tienePendientes(pedido.items) &&
+                  !seleccionDelPedido(pedido.items).length
+                ) {
+                  <p class="mt-1 text-xs text-base-content/60">
+                    Selecciona productos pendientes para anularlos.
+                  </p>
                 }
                 <ul class="mt-2 space-y-2 text-sm">
                   @for (grupo of agrupar(pedido.items); track grupo.key) {
                     <li class="flex justify-between gap-2">
                       <span class="flex items-center gap-2">
-                        @if (puedeGestionar() && grupo.estado === 'PENDING' && grupo.unidadId; as id) {
-                          <label class="flex cursor-pointer items-center gap-2 rounded py-1 pr-2 hover:bg-base-content/5">
-                            <input type="checkbox" [checked]="seleccionadas().has(id)" [disabled]="anulando()"
-                              (change)="seleccionar(id, $any($event.target).checked)" />
+                        @if (
+                          puedeGestionar() && grupo.estado === 'PENDING' && grupo.unidadId;
+                          as id
+                        ) {
+                          <label
+                            class="flex cursor-pointer items-center gap-2 rounded py-1 pr-2 hover:bg-base-content/5"
+                          >
+                            <input
+                              type="checkbox"
+                              [checked]="seleccionadas().has(id)"
+                              [disabled]="anulando()"
+                              (change)="seleccionar(id, $any($event.target).checked)"
+                            />
                             <span>{{ grupo.cantidad }} × {{ grupo.nombre }}</span>
                           </label>
                         } @else {
-                          <span>{{ grupo.cantidad }} × {{ grupo.nombre }}
-                          @if (grupo.estado === 'CANCELLED' && grupo.motivo) {
-                            <span class="block text-xs text-base-content/60">Motivo: {{ grupo.motivo }}</span>
-                          }
+                          <span
+                            >{{ grupo.cantidad }} × {{ grupo.nombre }}
+                            @if (grupo.estado === 'CANCELLED' && grupo.motivo) {
+                              <span class="block text-xs text-base-content/60"
+                                >Motivo: {{ grupo.motivo }}</span
+                              >
+                            }
                           </span>
                         }
                       </span>
                       <span class="flex items-center gap-2">
-                        <span class="text-xs text-base-content/60">{{ estados[grupo.estado] }}</span>
-                        @if (puedeGestionar() && grupo.estado === 'READY' && grupo.unidadId; as id) {
-                          <button appButton type="button" variant="soft" size="sm"
-                            [disabled]="entregando().has(id)" (click)="entregar(id)"
-                            [attr.aria-label]="'Marcar ' + grupo.nombre + ' como entregado'">
+                        <span class="text-xs text-base-content/60">{{
+                          estados[grupo.estado]
+                        }}</span>
+                        @if (
+                          puedeGestionar() && grupo.estado === 'READY' && grupo.unidadId;
+                          as id
+                        ) {
+                          <button
+                            appButton
+                            type="button"
+                            variant="soft"
+                            size="sm"
+                            [disabled]="entregando().has(id)"
+                            (click)="entregar(id)"
+                            [attr.aria-label]="'Marcar ' + grupo.nombre + ' como entregado'"
+                          >
                             {{ entregando().has(id) ? 'Guardando…' : 'Entregar' }}
                           </button>
                         }
@@ -127,10 +176,23 @@
                 </ul>
                 @if (puedeGestionar() && pedido.items.length) {
                   @if (seleccionDelPedido(pedido.items).length; as cantidad) {
-                    <div class="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-base-content/5 px-3 py-2">
-                      <span class="text-xs font-medium" role="status">{{ cantidad }} {{ cantidad === 1 ? 'unidad seleccionada' : 'unidades seleccionadas' }}</span>
-                      <button type="button" class="rounded px-2 py-1 text-xs font-semibold text-error hover:bg-error/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-error disabled:opacity-50"
-                        [disabled]="anulando()" (click)="iniciarAnulacion(pedido.id, seleccionDelPedido(pedido.items))">Anular seleccionadas</button>
+                    <div
+                      class="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-base-content/5 px-3 py-2"
+                    >
+                      <span class="text-xs font-medium" role="status"
+                        >{{ cantidad }}
+                        {{
+                          cantidad === 1 ? 'unidad seleccionada' : 'unidades seleccionadas'
+                        }}</span
+                      >
+                      <button
+                        type="button"
+                        class="rounded px-2 py-1 text-xs font-semibold text-error hover:bg-error/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-error disabled:opacity-50"
+                        [disabled]="anulando()"
+                        (click)="iniciarAnulacion(pedido.id, seleccionDelPedido(pedido.items))"
+                      >
+                        Anular seleccionadas
+                      </button>
                     </div>
                   }
                 }
@@ -144,7 +206,11 @@
     </div>
   }
   @if (ticketPagoId(); as paymentId) {
-    <app-vista-ticket [paymentId]="paymentId" [pagoReciente]="true" (closed)="ticketPagoId.set(null)" />
+    <app-vista-ticket
+      [paymentId]="paymentId"
+      [pagoReciente]="true"
+      (closed)="ticketPagoId.set(null)"
+    />
   }
   @if (clienteSeleccionadoPago(); as cliente) {
     <app-modal title="Confirmar pago" [busy]="pagando()" (closed)="pagoCliente.set(null)">
@@ -156,16 +222,31 @@
         </div>
         <div>
           <label class="mb-1 block text-sm font-medium" for="metodo-pago">Medio de pago</label>
-          <select id="metodo-pago" class="w-full rounded-md border border-base-content/20 bg-base-100 p-2 text-sm"
-            [value]="metodoPago()" [disabled]="pagando()"
-            (change)="metodoPago.set($any($event.target).value)">
+          <select
+            id="metodo-pago"
+            class="w-full rounded-md border border-base-content/20 bg-base-100 p-2 text-sm"
+            [value]="metodoPago()"
+            [disabled]="pagando()"
+            (change)="metodoPago.set($any($event.target).value)"
+          >
             <option value="CASH">Efectivo</option>
             <option value="YAPE">Yape</option>
           </select>
         </div>
-        @if (errorPago()) { <p role="alert" class="text-sm text-error">{{ errorPago() }}</p> }
+        @if (errorPago()) {
+          <p role="alert" class="text-sm text-error">{{ errorPago() }}</p>
+        }
         <div class="flex flex-wrap justify-end gap-2">
-          <button appButton type="button" variant="soft" size="sm" [disabled]="pagando()" (click)="pagoCliente.set(null)">Cancelar</button>
+          <button
+            appButton
+            type="button"
+            variant="soft"
+            size="sm"
+            [disabled]="pagando()"
+            (click)="pagoCliente.set(null)"
+          >
+            Cancelar
+          </button>
           <button appButton type="submit" size="sm" [disabled]="pagando()">
             {{ pagando() ? 'Guardando…' : 'Confirmar pago' }}
           </button>
@@ -177,17 +258,49 @@
     @if (objetivo.mesaId === mesaId()) {
       <app-modal title="Anular productos" [busy]="anulando()" (closed)="anulacion.set(null)">
         <form class="space-y-4" (submit)="$event.preventDefault(); confirmarAnulacion()">
-          <p class="text-sm">{{ objetivo.itemIds ? 'Se anularán ' + objetivo.itemIds.length + (objetivo.itemIds.length === 1 ? ' unidad seleccionada.' : ' unidades seleccionadas.') : 'Se anularán las unidades pendientes de este pedido. Las demás no se modificarán.' }}</p>
+          <p class="text-sm">
+            {{
+              objetivo.itemIds
+                ? 'Se anularán ' +
+                  objetivo.itemIds.length +
+                  (objetivo.itemIds.length === 1
+                    ? ' unidad seleccionada.'
+                    : ' unidades seleccionadas.')
+                : 'Se anularán las unidades pendientes de este pedido. Las demás no se modificarán.'
+            }}
+          </p>
           <div>
-            <label class="mb-1 block text-sm font-medium" for="motivo-anulacion">Motivo de anulación</label>
-            <textarea class="w-full rounded-md border border-base-content/20 bg-base-100 p-2 text-sm" id="motivo-anulacion"
-              [value]="motivo()" [disabled]="anulando()" required rows="3" autofocus
-              (input)="motivo.set($any($event.target).value)"></textarea>
+            <label class="mb-1 block text-sm font-medium" for="motivo-anulacion"
+              >Motivo de anulación</label
+            >
+            <textarea
+              class="w-full rounded-md border border-base-content/20 bg-base-100 p-2 text-sm"
+              id="motivo-anulacion"
+              [value]="motivo()"
+              [disabled]="anulando()"
+              required
+              rows="3"
+              autofocus
+              (input)="motivo.set($any($event.target).value)"
+            ></textarea>
           </div>
-          @if (errorAnulacion()) { <p role="alert" class="text-sm text-error">{{ errorAnulacion() }}</p> }
+          @if (errorAnulacion()) {
+            <p role="alert" class="text-sm text-error">{{ errorAnulacion() }}</p>
+          }
           <div class="flex flex-wrap justify-end gap-2">
-            <button appButton type="button" variant="soft" size="sm" [disabled]="anulando()" (click)="anulacion.set(null)">Volver</button>
-            <button appButton type="submit" size="sm" [disabled]="anulando()">{{ anulando() ? 'Guardando…' : 'Confirmar anulación' }}</button>
+            <button
+              appButton
+              type="button"
+              variant="soft"
+              size="sm"
+              [disabled]="anulando()"
+              (click)="anulacion.set(null)"
+            >
+              Volver
+            </button>
+            <button appButton type="submit" size="sm" [disabled]="anulando()">
+              {{ anulando() ? 'Guardando…' : 'Confirmar anulación' }}
+            </button>
           </div>
         </form>
       </app-modal>

@@ -56,7 +56,10 @@ function fixture(statuses: OrderItemStatus[], prices: string[], existingPayment 
   };
   const db = { transaction: vi.fn(async (action) => action(manager)) };
   const handler = new PayCustomerAccountHandler(db as never);
-  const command = (role = UserRole.MOZO, method = PaymentMethod.YAPE) =>
+  const command = (
+    role: UserRole = UserRole.MOZO,
+    method: PaymentMethod = PaymentMethod.YAPE,
+  ) =>
     new PayCustomerAccountCommand('session', 'customer', { method }, role);
   return { handler, command, db, manager, session, payments, paymentRepo };
 }
