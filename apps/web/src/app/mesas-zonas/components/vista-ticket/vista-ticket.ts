@@ -10,16 +10,25 @@ import { PedidosMesaService } from '../../services/pedidos-mesa.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <app-modal title="Ticket de pago" (closed)="closed.emit()">
-      @if (pagoReciente()) { <p class="mb-3 text-sm" role="status">Pago registrado correctamente.</p> }
+      @if (pagoReciente()) { <p class="mb-4 rounded-xl bg-success/10 px-4 py-3 text-sm font-medium text-success" role="status">Pago registrado correctamente.</p> }
       @if (loading()) {
         <p role="status">Cargando ticket…</p>
       } @else if (error()) {
         <p role="alert" class="text-sm text-error">El pago ya fue registrado, pero no se pudo cargar el ticket.</p>
         <button appButton type="button" class="mt-3" (click)="retry.update(n => n + 1)">Reintentar</button>
       } @else if (url(); as pdfUrl) {
-        <iframe #preview [src]="pdfUrl" title="Vista previa del ticket" class="h-[55vh] w-full rounded-lg border border-base-content/15 bg-white"></iframe>
-        <div class="mt-4 flex justify-end gap-2">
-          <button appButton type="button" variant="soft" (click)="closed.emit()">Cerrar</button>
+        <div class="overflow-hidden rounded-2xl border border-base-content/10 bg-base-300">
+          <div class="flex items-center justify-between gap-3 border-b border-base-content/10 px-4 py-3">
+            <div>
+              <p class="text-sm font-semibold">Vista previa</p>
+              <p class="mt-0.5 text-xs text-base-content/60">Ticket de venta interna</p>
+            </div>
+            <span class="rounded-full bg-base-content/5 px-2.5 py-1 text-xs font-medium text-base-content/60">PDF</span>
+          </div>
+          <iframe #preview [src]="pdfUrl" title="Vista previa del ticket" class="block h-[min(52vh,32rem)] w-full border-0 bg-base-300"></iframe>
+        </div>
+        <div class="mt-5 flex justify-end gap-2">
+          <button appButton type="button" color="neutral" variant="ghost" (click)="closed.emit()">Cerrar</button>
           <button appButton type="button" (click)="imprimir(preview)">Imprimir</button>
         </div>
       }
@@ -48,7 +57,7 @@ export class VistaTicket {
       const request = this.service.obtenerTicket(id).subscribe({
         next: (pdf) => {
           objectUrl = URL.createObjectURL(pdf);
-          this.url.set(this.sanitizer.bypassSecurityTrustResourceUrl(objectUrl));
+          this.url.set(this.sanitizer.bypassSecurityTrustResourceUrl(`${objectUrl}#toolbar=0&navpanes=0&zoom=70`));
           this.loading.set(false);
         },
         error: () => { this.loading.set(false); this.error.set(true); },

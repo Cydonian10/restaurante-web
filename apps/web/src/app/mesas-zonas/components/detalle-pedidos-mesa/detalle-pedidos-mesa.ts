@@ -3,6 +3,9 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { injectMutation, injectQuery, QueryClient } from '@tanstack/angular-query';
 import { Button } from '@shared/components/button/button';
 import { Modal } from '@shared/components/modal/modal';
+import { Textarea } from '@shared/components/textarea/textarea';
+import { Checkbox } from '@shared/components/checkbox/checkbox';
+import { Select } from '@shared/components/select/select';
 import { AuthService } from '../../../auth/services/auth.service';
 import { ClienteAtencion, DetalleAtencionMesa, EstadoUnidadPedido, UnidadPedido } from '../../interfaces/pedidos-mesa';
 import { PedidosMesaService } from '../../services/pedidos-mesa.service';
@@ -19,7 +22,7 @@ interface GrupoUnidad {
 
 @Component({
   selector: 'app-detalle-pedidos-mesa',
-  imports: [Button, Modal, VistaTicket],
+  imports: [Button, Checkbox, Modal, Select, Textarea, VistaTicket],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './detalle-pedidos-mesa.html',
 })
@@ -44,6 +47,13 @@ export class DetallePedidosMesa {
   protected readonly pagoCliente = signal<string | null>(null);
   protected readonly clienteSeleccionadoPago = computed(() => this.clienteEnPago());
   protected readonly metodoPago = signal<'CASH' | 'YAPE'>('CASH');
+  protected readonly mediosPago = [
+    { value: 'CASH', label: 'Efectivo' },
+    { value: 'YAPE', label: 'Yape' },
+  ];
+  protected cambiarMedioPago(value: string): void {
+    if (value === 'CASH' || value === 'YAPE') this.metodoPago.set(value);
+  }
   protected readonly pagando = signal(false);
   protected readonly errorPago = signal('');
   protected readonly mensajePago = signal('');

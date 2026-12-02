@@ -222,33 +222,32 @@
               class="grid size-12 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary"
               ><svg lucideLayoutGrid class="size-5" aria-hidden="true"></svg
             ></span>
-            <div>
+            <div class="min-w-0 flex-1">
               <h3 class="font-semibold">Mesa {{ selected.number }}</h3>
               <p class="mt-1 text-sm text-base-content/60">{{ zone()?.name }}</p>
             </div>
-          </div>
-          @if (isAdmin() && !formMode()) {
-            <div class="mt-4 flex flex-wrap gap-2">
+            @if (isAdmin() && !formMode()) {
+            <div class="flex shrink-0 items-center gap-1">
               <button
-                appButton
                 type="button"
-                variant="ghost"
-                size="sm"
+                class="grid size-9 place-items-center rounded-lg text-base-content/60 transition-colors hover:bg-primary/10 hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                aria-label="Editar mesa"
+                title="Editar mesa"
                 (click)="openForm('editar-mesa')"
               >
-                <svg lucidePencil class="size-4" aria-hidden="true"></svg> Editar mesa</button
+                <svg lucidePencil class="size-4" aria-hidden="true"></svg></button
               ><button
-                appButton
                 type="button"
-                color="error"
-                variant="ghost"
-                size="sm"
+                class="grid size-9 place-items-center rounded-lg text-base-content/60 transition-colors hover:bg-error/10 hover:text-error focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-error"
+                aria-label="Eliminar mesa"
+                title="Eliminar mesa"
                 (click)="deleteKind.set('mesa')"
               >
-                <svg lucideTrash2 class="size-4" aria-hidden="true"></svg> Eliminar mesa
+                <svg lucideTrash2 class="size-4" aria-hidden="true"></svg>
               </button>
             </div>
-          }
+            }
+          </div>
           <div class="mt-6 flex items-center gap-2 text-sm">
             <svg lucideArmchair class="size-4 text-primary" aria-hidden="true"></svg> Capacidad:
             {{ selected.capacity }} personas

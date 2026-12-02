@@ -17,6 +17,7 @@ export class Textarea implements FormValueControl<string> {
   readonly touch = output<void>();
   readonly rows = input(4);
   readonly placeholder = input('');
+  readonly autofocus = input(false);
   protected readonly id = computed(() => this.inputId() || this.name());
   protected readonly displayedError = computed(
     () =>

@@ -53,13 +53,12 @@ export async function createThermalTicketPdf(
       pageMargins: [12, 18, 12, 18],
       defaultStyle: { font: 'Roboto', fontSize: 9, color: '#263c3e' },
       content: [
-        { text: '✳', alignment: 'center', fontSize: 18, color: '#789680' },
         {
           text: 'mesa lista.',
           alignment: 'center',
-          fontSize: 18,
+          fontSize: 20,
           bold: true,
-          margin: [0, 4, 0, 5],
+          margin: [0, 2, 0, 6],
         },
         {
           text: '¡Gracias por visitarnos!\nNota de venta interna',

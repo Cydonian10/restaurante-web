@@ -132,6 +132,7 @@
                             class="flex cursor-pointer items-center gap-2 rounded py-1 pr-2 hover:bg-base-content/5"
                           >
                             <input
+                              appCheckbox
                               type="checkbox"
                               [checked]="seleccionadas().has(id)"
                               [disabled]="anulando()"
@@ -220,19 +221,16 @@
           <p class="text-xs text-base-content/60">Importe calculado por el servidor</p>
           <p class="mt-1 text-xl font-semibold tabular-nums">S/ {{ cliente.payableAmount }}</p>
         </div>
-        <div>
-          <label class="mb-1 block text-sm font-medium" for="metodo-pago">Medio de pago</label>
-          <select
-            id="metodo-pago"
-            class="w-full rounded-md border border-base-content/20 bg-base-100 p-2 text-sm"
-            [value]="metodoPago()"
-            [disabled]="pagando()"
-            (change)="metodoPago.set($any($event.target).value)"
-          >
-            <option value="CASH">Efectivo</option>
-            <option value="YAPE">Yape</option>
-          </select>
-        </div>
+        <app-select
+          label="Medio de pago"
+          inputId="metodo-pago"
+          placeholder="Selecciona un medio de pago"
+          [options]="mediosPago"
+          [value]="metodoPago()"
+          [disabled]="pagando()"
+          [required]="true"
+          (valueChange)="cambiarMedioPago($event)"
+        />
         @if (errorPago()) {
           <p role="alert" class="text-sm text-error">{{ errorPago() }}</p>
         }
@@ -258,7 +256,7 @@
     @if (objetivo.mesaId === mesaId()) {
       <app-modal title="Anular productos" [busy]="anulando()" (closed)="anulacion.set(null)">
         <form class="space-y-4" (submit)="$event.preventDefault(); confirmarAnulacion()">
-          <p class="text-sm">
+          <p class="rounded-xl bg-base-300/70 px-4 py-3 text-sm leading-relaxed text-base-content/80">
             {{
               objetivo.itemIds
                 ? 'Se anularán ' +
@@ -269,21 +267,17 @@
                 : 'Se anularán las unidades pendientes de este pedido. Las demás no se modificarán.'
             }}
           </p>
-          <div>
-            <label class="mb-1 block text-sm font-medium" for="motivo-anulacion"
-              >Motivo de anulación</label
-            >
-            <textarea
-              class="w-full rounded-md border border-base-content/20 bg-base-100 p-2 text-sm"
-              id="motivo-anulacion"
-              [value]="motivo()"
-              [disabled]="anulando()"
-              required
-              rows="3"
-              autofocus
-              (input)="motivo.set($any($event.target).value)"
-            ></textarea>
-          </div>
+          <app-textarea
+            label="Motivo de anulación"
+            inputId="motivo-anulacion"
+            placeholder="Describe brevemente el motivo"
+            [value]="motivo()"
+            (valueChange)="motivo.set($event)"
+            [disabled]="anulando()"
+            [required]="true"
+            [autofocus]="true"
+            [rows]="3"
+          />
           @if (errorAnulacion()) {
             <p role="alert" class="text-sm text-error">{{ errorAnulacion() }}</p>
           }
@@ -298,7 +292,7 @@
             >
               Volver
             </button>
-            <button appButton type="submit" size="sm" [disabled]="anulando()">
+            <button appButton type="submit" color="error" size="sm" [disabled]="anulando()">
               {{ anulando() ? 'Guardando…' : 'Confirmar anulación' }}
             </button>
           </div>
