@@ -10,6 +10,7 @@ import { DatabaseModule } from './database/database.module.js';
 import { ProductsModule } from './products/products.module.js';
 import { DiningModule } from './dining/dining.module.js';
 import { OrdersModule } from './orders/orders.module.js';
+import { DashboardModule } from './dashboard/dashboard.module.js';
 
 @Module({
   imports: [
@@ -23,6 +24,7 @@ import { OrdersModule } from './orders/orders.module.js';
     ProductsModule,
     DiningModule,
     OrdersModule,
+    DashboardModule,
   ],
   controllers: [],
   providers: [],
