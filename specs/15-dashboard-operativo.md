@@ -1,6 +1,6 @@
 # SPEC 15 — Dashboard operativo
 
-> **Estado:** Aprobado
+> **Estado:** Implementado
 > **Depende de:** `specs/03-gestion-productos.md`, `specs/05-zonas-mesas-atenciones.md`, `specs/07-pedidos-menus-entregas.md`, `specs/13-pago-clientes-cierre-mesa.md`
 > **Fecha:** 2026-12-02
 > **Objetivo:** Mostrar a `ADMIN` un resumen operativo del restaurante y los diez platos más vendidos con filtros de semana, mes y año.
@@ -71,17 +71,17 @@ export interface DashboardTopProductsDto {
 
 ## Criterios de aceptación
 
-- [ ] Solo `ADMIN` ve la opción `Dashboard` y puede abrir `/admin/dashboard`; otros roles no pueden consultar los endpoints mediante la API.
-- [ ] El resumen cuenta como libres las mesas activas y disponibles, como ocupadas las mesas activas con atención abierta y excluye las fuera de servicio.
-- [ ] El conteo de productos activos incluye productos disponibles y no dados de baja.
-- [ ] El conteo de pedidos pendientes incluye pedidos actuales con al menos una unidad `PENDING`, `IN_PREPARATION` o `READY`, aunque tengan otras unidades entregadas o se hayan creado antes del día actual.
-- [ ] Un pedido cuenta como entregado hoy solo si tiene al menos una unidad entregada y todas sus unidades no anuladas se entregaron en el día actual de Lima; un pedido completamente anulado no cuenta.
-- [ ] Las ventas cobradas hoy suman los pagos cuyo `paidAt` cae en el día calendario actual de Lima, incluyen todos los medios y se muestran en soles con dos decimales.
-- [ ] El gráfico presenta hasta diez productos ordenados por unidades entregadas e incluye `PLATO_FONDO`, `MENU` y `POSTRE`, pero excluye bebidas y extras.
-- [ ] Los filtros de semana, mes y año usan periodos calendario actuales de Lima; la semana va de lunes a domingo y el gráfico inicia en la semana actual.
-- [ ] El botón `Actualizar` vuelve a cargar el resumen y el gráfico sin borrar el periodo elegido.
-- [ ] La pantalla informa carga y errores recuperables, y muestra un estado vacío cuando el periodo no contiene platos entregados.
-- [ ] Las pruebas pertinentes de agregaciones, permisos y estados, y las compilaciones de API y web, pasan.
+- [x] Solo `ADMIN` ve la opción `Dashboard` y puede abrir `/admin/dashboard`; otros roles no pueden consultar los endpoints mediante la API.
+- [x] El resumen cuenta como libres las mesas activas y disponibles, como ocupadas las mesas activas con atención abierta y excluye las fuera de servicio.
+- [x] El conteo de productos activos incluye productos disponibles y no dados de baja.
+- [x] El conteo de pedidos pendientes incluye pedidos actuales con al menos una unidad `PENDING`, `IN_PREPARATION` o `READY`, aunque tengan otras unidades entregadas o se hayan creado antes del día actual.
+- [x] Un pedido cuenta como entregado hoy solo si tiene al menos una unidad entregada y todas sus unidades no anuladas se entregaron en el día actual de Lima; un pedido completamente anulado no cuenta.
+- [x] Las ventas cobradas hoy suman los pagos cuyo `paidAt` cae en el día calendario actual de Lima, incluyen todos los medios y se muestran en soles con dos decimales.
+- [x] El gráfico presenta hasta diez productos ordenados por unidades entregadas e incluye `PLATO_FONDO`, `MENU` y `POSTRE`, pero excluye bebidas y extras.
+- [x] Los filtros de semana, mes y año usan periodos calendario actuales de Lima; la semana va de lunes a domingo y el gráfico inicia en la semana actual.
+- [x] El botón `Actualizar` vuelve a cargar el resumen y el gráfico sin borrar el periodo elegido.
+- [x] La pantalla informa carga y errores recuperables, y muestra un estado vacío cuando el periodo no contiene platos entregados.
+- [x] Las pruebas pertinentes de agregaciones, permisos y estados, y las compilaciones de API y web, pasan.
 
 ## Decisiones
 
