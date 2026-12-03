@@ -102,6 +102,7 @@ describe('dashboard HTTP en base temporal exclusiva', () => {
     await app.init();
     for (const role of Object.values(UserRole)) {
       const user = await db.getRepository(User).save({
+        id: randomUUID(),
         email: `${randomUUID()}@example.com`,
         role,
         passwordHash: 'unused',
@@ -281,5 +282,167 @@ describe('dashboard HTTP en base temporal exclusiva', () => {
       orders: { pending: 3, deliveredToday: 2 },
       salesCollectedToday: '0.30',
     });
+  });
+
+  it('protege el ranking y valida el periodo solicitado', async () => {
+    const topPath = '/api/v1/dashboard/top-products';
+    await request(app.getHttpServer()).get(topPath).expect(401);
+    for (const role of Object.values(UserRole).filter(
+      (role) => role !== UserRole.ADMIN,
+    )) {
+      await request(app.getHttpServer())
+        .get(topPath)
+        .set('Authorization', `Bearer ${tokens.get(role)}`)
+        .expect(403);
+    }
+    for (const period of ['DAY', 'week', '', 'WEEK&period=MONTH']) {
+      const query = period.includes('&')
+        ? `?period=${period}`
+        : `?period=${encodeURIComponent(period)}`;
+      await request(app.getHttpServer())
+        .get(`${topPath}${query}`)
+        .set('Authorization', `Bearer ${tokens.get(UserRole.ADMIN)}`)
+        .expect(400);
+    }
+  });
+
+  it('devuelve límites inclusivos de Lima, ranking determinista y hasta diez platos', async () => {
+    // Keep this fixture independent of the delivered units in the summary scenario.
+    await db.getRepository(OrderItem).createQueryBuilder().delete().execute();
+    const top = (period?: string) =>
+      request(app.getHttpServer())
+        .get(
+          `/api/v1/dashboard/top-products${period ? `?period=${period}` : ''}`,
+        )
+        .set('Authorization', `Bearer ${tokens.get(UserRole.ADMIN)}`);
+    const date = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'America/Lima',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(now);
+    const local = new Date(`${date}T00:00:00Z`);
+    const format = (value: Date) => value.toISOString().slice(0, 10);
+    const monday = new Date(local);
+    monday.setUTCDate(local.getUTCDate() - ((local.getUTCDay() + 6) % 7));
+    const bounds = {
+      WEEK: [monday, new Date(monday.getTime() + 7 * 86400000)],
+      MONTH: [
+        new Date(Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), 1)),
+        new Date(Date.UTC(local.getUTCFullYear(), local.getUTCMonth() + 1, 1)),
+      ],
+      YEAR: [
+        new Date(Date.UTC(local.getUTCFullYear(), 0, 1)),
+        new Date(Date.UTC(local.getUTCFullYear() + 1, 0, 1)),
+      ],
+    };
+    for (const [period, [begin, end]] of Object.entries(bounds)) {
+      const empty = await top(period).expect(200);
+      expect(empty.body).toEqual({
+        period,
+        startDate: format(begin),
+        endDate: format(new Date(end.getTime() - 86400000)),
+        items: [],
+      });
+    }
+    const zone = await db.getRepository(Zone).save({ name: 'Ranking' });
+    const table = await db
+      .getRepository(DiningTable)
+      .save({
+        zoneId: zone.id,
+        number: 1,
+        capacity: 4,
+        positionX: 0,
+        positionY: 0,
+      });
+    const session = await db
+      .getRepository(TableSession)
+      .save({ tableId: table.id, partySize: 1 });
+    const customer = await db
+      .getRepository(TableSessionCustomer)
+      .save({ tableSessionId: session.id, sequence: 1 });
+    const order = await db
+      .getRepository(Order)
+      .save({ tableSessionId: session.id, customerId: customer.id });
+    const product = async (nombre: string, tipo: ProductType) =>
+      db.getRepository(Product).save({ nombre, tipo, precio: '10.00' });
+    const add = async (
+      p: Product,
+      deliveredAt: Date,
+      count = 1,
+      status: OrderItemStatus = OrderItemStatus.DELIVERED,
+    ) => {
+      await db
+        .getRepository(OrderItem)
+        .save(
+          Array.from({ length: count }, () => ({
+            orderId: order.id,
+            productId: p.id,
+            productName: p.nombre,
+            unitPrice: p.precio,
+            status,
+            deliveredAt:
+              status === OrderItemStatus.DELIVERED ? deliveredAt : null,
+          })),
+        );
+    };
+    const [first, sameName, menu, dessert] = await Promise.all([
+      product('A plato', ProductType.PLATO_FONDO),
+      product('A plato', ProductType.PLATO_FONDO),
+      product('B menú', ProductType.MENU),
+      product('C postre', ProductType.POSTRE),
+    ]);
+    await add(first, now, 3);
+    await add(sameName, now, 3);
+    await add(menu, now, 2);
+    await add(dessert, now);
+    for (const tipo of [
+      ProductType.BEBIDA,
+      ProductType.BEBIDA_MENU,
+      ProductType.EXTRA,
+    ])
+      await add(await product(`Excluir ${tipo}`, tipo), now, 20);
+    await add(first, now, 20, OrderItemStatus.READY);
+    await add(first, now, 20, OrderItemStatus.CANCELLED);
+    for (let i = 0; i < 8; i++)
+      await add(await product(`Z ${i}`, ProductType.POSTRE), now);
+    const result = (await top().expect(200)).body;
+    expect(result.period).toBe('WEEK');
+    expect(result.items).toHaveLength(10);
+    expect(result.items.slice(0, 4)).toEqual([
+      ...[first, sameName]
+        .sort((a, b) => a.id.localeCompare(b.id))
+        .map((p) => ({
+          productId: p.id,
+          productName: p.nombre,
+          deliveredUnits: 3,
+        })),
+      { productId: menu.id, productName: menu.nombre, deliveredUnits: 2 },
+      { productId: dessert.id, productName: dessert.nombre, deliveredUnits: 1 },
+    ]);
+    // Each period includes midnight at its start and excludes midnight after its end.
+    for (const [period, [begin, end]] of Object.entries(bounds)) {
+      const boundaryProduct = await product(
+        `Límite ${period}`,
+        ProductType.PLATO_FONDO,
+      );
+      const beginInstant = new Date(`${format(begin)}T00:00:00-05:00`);
+      const endInstant = new Date(`${format(end)}T00:00:00-05:00`);
+      await add(boundaryProduct, new Date(beginInstant.getTime() - 1), 10);
+      await add(boundaryProduct, beginInstant, 4);
+      await add(boundaryProduct, new Date(endInstant.getTime() - 1), 4);
+      await add(boundaryProduct, endInstant, 10);
+      const response = (await top(period).expect(200)).body;
+      expect(
+        response.items.find(
+          (item: { productId: string }) =>
+            item.productId === boundaryProduct.id,
+        ),
+      ).toEqual({
+        productId: boundaryProduct.id,
+        productName: boundaryProduct.nombre,
+        deliveredUnits: 8,
+      });
+    }
   });
 });

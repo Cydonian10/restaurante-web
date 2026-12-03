@@ -1,6 +1,12 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
-import { LucideHouse, LucideUsers, LucideUtensils, LucideLayoutGrid, LucideChartBar } from '@lucide/angular';
+import {
+  LucideHouse,
+  LucideUsers,
+  LucideUtensils,
+  LucideLayoutGrid,
+  LucideChartBar,
+} from '@lucide/angular';
 import { AuthService } from '../../auth/services/auth.service';
 import { puedeConsultarMesas } from '../../mesas-zonas/pages/mesas-zonas-access/mesas-zonas-access.page';
 import { puedeConsultarCocina } from '../../cocina/pages/cocina-access/cocina-access.page';
