@@ -23,6 +23,17 @@ export const routes: Routes = [
         loadComponent: () => import('./auth/pages/panel/panel.page').then((m) => m.PanelPage),
       },
       {
+        path: 'dashboard',
+        data: { modulo: 'el dashboard' },
+        loadComponent: () =>
+          import('./productos/pages/productos-access.page').then((m) => m.ProductosAccessPage),
+        children: [{
+          path: '',
+          loadComponent: () =>
+            import('./dashboard/pages/dashboard/dashboard.page').then((m) => m.DashboardPage),
+        }],
+      },
+      {
         path: 'cocina',
         loadComponent: () =>
           import('./cocina/pages/cocina-access/cocina-access.page').then((m) => m.CocinaAccessPage),

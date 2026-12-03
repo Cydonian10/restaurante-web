@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
-import { LucideHouse, LucideUsers, LucideUtensils, LucideLayoutGrid } from '@lucide/angular';
+import { LucideHouse, LucideUsers, LucideUtensils, LucideLayoutGrid, LucideChartBar } from '@lucide/angular';
 import { AuthService } from '../../auth/services/auth.service';
 import { puedeConsultarMesas } from '../../mesas-zonas/pages/mesas-zonas-access/mesas-zonas-access.page';
 import { puedeConsultarCocina } from '../../cocina/pages/cocina-access/cocina-access.page';
@@ -24,6 +24,9 @@ export class AdminLayout {
       label: 'Administración',
       items: [
         { label: 'Panel', route: '/admin', icon: LucideHouse },
+        ...(this.auth.user()?.role === 'ADMIN'
+          ? [{ label: 'Dashboard', route: '/admin/dashboard', icon: LucideChartBar }]
+          : []),
         ...(puedeConsultarCocina(this.auth.user()?.role)
           ? [{ label: 'Cocina', route: '/admin/cocina', icon: LucideUtensils }]
           : []),
