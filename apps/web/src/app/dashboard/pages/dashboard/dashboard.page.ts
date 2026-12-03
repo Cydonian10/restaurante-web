@@ -1,10 +1,12 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { Button } from '../../../shared/components/button/button';
 import { Dashboard } from '../../services/dashboard';
+import { TopProductsChart } from './top-products-chart';
+import type { DashboardProductPeriod } from '@restaurante/contracts';
 
 @Component({
   selector: 'app-dashboard-page',
-  imports: [Button],
+  imports: [Button, TopProductsChart],
   providers: [Dashboard],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -14,7 +16,7 @@ import { Dashboard } from '../../services/dashboard';
           <h1 class="text-2xl font-semibold sm:text-3xl">Dashboard operativo</h1>
           <p class="mt-2 text-sm text-base-content/70">Resumen de la operación del restaurante</p>
         </div>
-        <button appButton type="button" [disabled]="dashboard.summary.isLoading()" (click)="dashboard.summary.reload()">
+        <button appButton type="button" [disabled]="dashboard.summary.isLoading() || dashboard.topProducts.isLoading()" (click)="dashboard.refresh()">
           Actualizar
         </button>
       </header>
@@ -52,9 +54,37 @@ import { Dashboard } from '../../services/dashboard';
           </article>
         </section>
       }
+      <section aria-labelledby="top-products-title" class="mt-8 rounded-xl border border-base-300 bg-base-200 p-5">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <h2 id="top-products-title" class="text-xl font-semibold">Platos más vendidos</h2>
+          <label class="flex items-center gap-2 text-sm">
+            Periodo
+            <select class="rounded-lg border border-base-300 bg-base-100 px-3 py-2" [value]="dashboard.period()" (change)="changePeriod($event)">
+              <option value="WEEK">Semana</option>
+              <option value="MONTH">Mes</option>
+              <option value="YEAR">Año</option>
+            </select>
+          </label>
+        </div>
+        @if (dashboard.topProducts.isLoading()) {
+          <p role="status" class="mt-6 text-base-content/70">Cargando platos…</p>
+        } @else if (dashboard.topProducts.error()) {
+          <p role="alert" class="mt-6 text-error">No se pudieron cargar los platos. Intenta actualizar nuevamente.</p>
+        } @else if (dashboard.topProducts.value(); as ranking) {
+          <p class="mt-2 text-sm text-base-content/70">Del {{ ranking.startDate }} al {{ ranking.endDate }} · Unidades entregadas</p>
+          @if (ranking.items.length === 0) {
+            <p class="mt-6 text-base-content/70">No hay platos entregados en este periodo.</p>
+          } @else {
+            <div class="mt-5"><app-top-products-chart [items]="ranking.items" /></div>
+          }
+        }
+      </section>
     </main>
   `,
 })
 export class DashboardPage {
   protected readonly dashboard = inject(Dashboard);
+  protected changePeriod(event: Event): void {
+    this.dashboard.period.set((event.target as HTMLSelectElement).value as DashboardProductPeriod);
+  }
 }

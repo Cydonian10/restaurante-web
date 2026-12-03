@@ -11,7 +11,6 @@
   },
   "private": true,
   "dependencies": {
-    "@restaurante/contracts": "workspace:*",
     "@angular/aria": "^22.3.0",
     "@angular/cdk": "^22.3.0",
     "@angular/common": "^22.0.0",
@@ -22,8 +21,10 @@
     "@angular/router": "^22.0.0",
     "@fontsource/fredoka": "^5.3.0",
     "@lucide/angular": "^1.80.0",
+    "@restaurante/contracts": "workspace:*",
     "@tanstack/angular-query": "^5.108.4",
     "@tanstack/angular-query-devtools": "^5.108.4",
+    "chart.js": "^4.6.2",
     "rxjs": "~7.8.0",
     "tslib": "^2.3.0"
   },
