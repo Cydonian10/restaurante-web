@@ -1,6 +1,6 @@
 # SPEC 16 — Actualización en tiempo real del dashboard
 
-> **Estado:** Borrador
+> **Estado:** Aprobado
 > **Depende de:** `specs/15-dashboard-operativo.md`
 > **Fecha:** 2026-12-02
 > **Objetivo:** Actualizar el dashboard de `ADMIN` cuando cambien mesas, productos, pedidos o pagos mediante avisos WebSocket y consultas del resumen vigente.
