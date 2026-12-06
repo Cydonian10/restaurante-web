@@ -2,6 +2,32 @@
 
 Desde esta carpeta, ejecuta `pnpm run dev` para iniciar NestJS en modo watch. Desde la raíz del monorepo puedes usar `pnpm dev:api` o `pnpm dev` para levantar también el frontend.
 
+## Ejecutar la API con Docker
+
+Desde la raíz del monorepo, copia `apps/api/.env.example` a `apps/api/.env` y configura `JWT_SECRET`, `RESEND_API_KEY`, `MAIL_FROM`, las opciones de almacenamiento y las credenciales iniciales `ADMIN_NAME`, `ADMIN_EMAIL` y `ADMIN_PASSWORD`. La contraseña debe tener entre 8 y 128 caracteres. No subas este archivo ni compartas los secretos.
+
+```bash
+docker compose --env-file apps/api/.env -f apps/api/docker-compose.yml --profile api up --build
+```
+
+La API estará en `http://localhost:3000` y Swagger en `/docs`. El contenedor espera a PostgreSQL, aplica las migraciones pendientes y crea un administrador solo cuando no existe otro administrador activo; luego inicia la API. Si el correo indicado ya pertenece a otra cuenta, el arranque falla sin modificarla. Una vez creado el administrador puedes quitar las variables `ADMIN_*`. Si fallan las migraciones o la inicialización, la API no arranca. Los arranques simultáneos de esta imagen se coordinan mediante bloqueos de PostgreSQL.
+
+El perfil `api` mantiene el uso anterior de Compose para iniciar solo PostgreSQL. `API_PORT` cambia el puerto expuesto de la API y `POSTGRES_PORT` el de PostgreSQL. La conexión entre contenedores utiliza `DB_USERNAME`, `DB_PASSWORD` y `DB_DATABASE` del archivo `.env`; el host y puerto internos se configuran automáticamente. Si defines `POSTGRES_USER`, `POSTGRES_PASSWORD` o `POSTGRES_DB`, deben coincidir con las variables `DB_*`. Los datos y las imágenes locales utilizan volúmenes persistentes. Las variables de PostgreSQL solo inicializan un volumen nuevo; cambiar contraseñas en `.env` no actualiza usuarios existentes.
+
+La imagen se puede construir por separado con `docker build -f apps/api/Dockerfile -t restaurante-api .`. Al ejecutarla directamente, proporciona las variables de entorno y conecta el contenedor a una base PostgreSQL accesible.
+
+### Frontend y API juntos
+
+Con el mismo archivo `apps/api/.env` configurado, inicia también el frontend:
+
+```bash
+docker compose --env-file apps/api/.env -f apps/api/docker-compose.yml --profile web up --build
+```
+
+Abre `http://localhost:4200`; `WEB_PORT` permite cambiar el puerto publicado. Nginx entrega la aplicación y redirige `/api/` y `/uploads/` a la API, incluyendo las conexiones WebSocket. Para enlaces de correo y Google, configura `APP_URL` y `FRONTEND_CALLBACK_URL` con la URL pública del frontend; si usas imágenes locales, configura `IMAGE_LOCAL_BASE_URL` con esa misma URL seguida de `/uploads/products`.
+
+La imagen del frontend también se construye con `docker build -f apps/web/Dockerfile -t restaurante-web .`. Su configuración Nginx espera que la API sea accesible con el nombre `api` en la red del contenedor.
+
 ## Migraciones TypeOrm
 
 ```bash
