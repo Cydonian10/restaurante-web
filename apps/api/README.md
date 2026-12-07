@@ -9,26 +9,16 @@ Para servir la web compilada desde NestJS, ejecuta desde la raíz `pnpm --filter
 Desde la raíz del monorepo, copia `apps/api/.env.example` a `apps/api/.env` y configura `JWT_SECRET`, `RESEND_API_KEY`, `MAIL_FROM`, las opciones de almacenamiento y las credenciales iniciales `ADMIN_NAME`, `ADMIN_EMAIL` y `ADMIN_PASSWORD`. La contraseña debe tener entre 8 y 128 caracteres. No subas este archivo ni compartas los secretos.
 
 ```bash
-docker compose --env-file apps/api/.env -f apps/api/docker-compose.yml --profile api up --build
+docker compose --env-file apps/api/.env -f apps/api/docker-compose.yml up --build
 ```
 
 La web estará en `http://localhost:3000`, la API en `/api/v1` y Swagger en `/docs`. La imagen de la API incluye la compilación del frontend. El contenedor espera a PostgreSQL, aplica las migraciones pendientes y crea un administrador solo cuando no existe otro administrador activo; luego inicia la API. Si el correo indicado ya pertenece a otra cuenta, el arranque falla sin modificarla. Una vez creado el administrador puedes quitar las variables `ADMIN_*`. Si fallan las migraciones o la inicialización, la API no arranca. Los arranques simultáneos de esta imagen se coordinan mediante bloqueos de PostgreSQL. Configura `APP_URL` y `FRONTEND_CALLBACK_URL` con la URL pública del frontend y, para imágenes locales, `IMAGE_LOCAL_BASE_URL` con esa URL seguida de `/uploads/products`.
 
-El perfil `api` mantiene el uso anterior de Compose para iniciar solo PostgreSQL. `API_PORT` cambia el puerto expuesto de la API y `POSTGRES_PORT` el de PostgreSQL. La conexión entre contenedores utiliza `DB_USERNAME`, `DB_PASSWORD` y `DB_DATABASE` del archivo `.env`; el host y puerto internos se configuran automáticamente. Si defines `POSTGRES_USER`, `POSTGRES_PASSWORD` o `POSTGRES_DB`, deben coincidir con las variables `DB_*`. Los datos y las imágenes locales utilizan volúmenes persistentes. Las variables de PostgreSQL solo inicializan un volumen nuevo; cambiar contraseñas en `.env` no actualiza usuarios existentes.
+Las sesiones y los tokens de correo se almacenan en PostgreSQL y se comparten entre instancias que usan la misma base de datos. Aplica las migraciones antes de iniciar la API fuera de Docker.
+
+`API_PORT` cambia el puerto expuesto de la API y `POSTGRES_PORT` el de PostgreSQL. La conexión entre contenedores utiliza `DB_USERNAME`, `DB_PASSWORD` y `DB_DATABASE` del archivo `.env`; el host y puerto internos se configuran automáticamente. Si defines `POSTGRES_USER`, `POSTGRES_PASSWORD` o `POSTGRES_DB`, deben coincidir con las variables `DB_*`. Los datos y las imágenes locales utilizan volúmenes persistentes. Las variables de PostgreSQL solo inicializan un volumen nuevo; cambiar contraseñas en `.env` no actualiza usuarios existentes.
 
 La imagen se puede construir por separado con `docker build -f apps/api/Dockerfile -t restaurante-api .`. Al ejecutarla directamente, proporciona las variables de entorno y conecta el contenedor a una base PostgreSQL accesible.
-
-### Frontend y API juntos
-
-Con el mismo archivo `apps/api/.env` configurado, inicia también el frontend:
-
-```bash
-docker compose --env-file apps/api/.env -f apps/api/docker-compose.yml --profile web up --build
-```
-
-Abre `http://localhost:4200`; `WEB_PORT` permite cambiar el puerto publicado. Nginx entrega la aplicación y redirige `/api/` y `/uploads/` a la API, incluyendo las conexiones WebSocket. Para enlaces de correo y Google, configura `APP_URL` y `FRONTEND_CALLBACK_URL` con la URL pública del frontend; si usas imágenes locales, configura `IMAGE_LOCAL_BASE_URL` con esa misma URL seguida de `/uploads/products`.
-
-La imagen del frontend también se construye con `docker build -f apps/web/Dockerfile -t restaurante-web .`. Su configuración Nginx espera que la API sea accesible con el nombre `api` en la red del contenedor.
 
 ## Migraciones TypeOrm
 
@@ -71,13 +61,13 @@ Con PostgreSQL de pruebas configurado y las migraciones aplicadas, ejecuta `npm 
 
 Si ambas variables de Resend están ausentes fuera de producción, se usa un transporte de desarrollo que escribe el enlace en los logs de nivel debug. Si falta solo una variable, o faltan ambas en producción, la API no inicia. El registro puede completarse si falla el envío; el usuario puede solicitar un nuevo enlace después de iniciar sesión.
 
-Los enlaces vencen después de 24 horas. Sus tokens se guardan actualmente en memoria, se pierden al reiniciar y no se comparten entre instancias; producción requiere un `EmailTokenStore` persistente compartido.
+Los enlaces vencen después de 24 horas. Sus tokens se guardan en PostgreSQL y se consumen una sola vez.
 
 ## Recuperación de contraseña
 
 En la pantalla de inicio de sesión, selecciona «¿Olvidaste tu contraseña?» y solicita un enlace. La respuesta es la misma exista o no la cuenta. El enlace vence en una hora y solo se puede usar una vez. Al completar el cambio se puede iniciar sesión con la nueva contraseña.
 
-El envío utiliza la configuración de Resend y `APP_URL` descrita arriba; en desarrollo sin credenciales, el enlace aparece en los logs de nivel debug. Los tokens de recuperación se guardan en memoria: se pierden al reiniciar y no se comparten entre instancias. En producción se necesita un `EmailTokenStore` persistente compartido. Los JWT ya emitidos pueden seguir siendo válidos hasta su vencimiento (una hora). Configura también límites de solicitudes en el despliegue para evitar abuso.
+El envío utiliza la configuración de Resend y `APP_URL` descrita arriba; en desarrollo sin credenciales, el enlace aparece en los logs de nivel debug. Los tokens de recuperación se guardan en PostgreSQL y se consumen una sola vez. Los JWT ya emitidos pueden seguir siendo válidos hasta su vencimiento (una hora). Configura también límites de solicitudes en el despliegue para evitar abuso.
 
 ## Inicio de sesión con Google
 

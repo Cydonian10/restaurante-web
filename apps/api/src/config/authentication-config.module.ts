@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { AuthenticationModule } from '@nestjs/authentication';
 import { ConfigService } from '@nestjs/config';
+import { AuthenticationStore } from '../auth/services/authentication.store.js';
 
 @Module({
   imports: [
@@ -29,5 +30,6 @@ import { ConfigService } from '@nestjs/config';
       },
     }),
   ],
+  providers: [AuthenticationStore],
 })
 export class AuthenticationConfigModule {}
