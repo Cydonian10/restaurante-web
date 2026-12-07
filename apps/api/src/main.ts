@@ -6,6 +6,7 @@ import { AppModule } from './app.module.js';
 import { static as serveStatic } from 'express';
 import { resolve } from 'node:path';
 import { WsAdapter } from '@nestjs/platform-ws';
+import { configureWeb } from './serve-web.js';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
@@ -27,6 +28,14 @@ async function bootstrap() {
     .filter(Boolean);
 
   app.enableCors({ origin: origins, credentials: true });
+
+  configureWeb(
+    app,
+    resolve(
+      process.env.WEB_DIST_DIR ??
+        resolve(import.meta.dirname, '../../web/dist/web/browser'),
+    ),
+  );
 
   app.useGlobalPipes(new StandardSchemaValidationPipe());
 
